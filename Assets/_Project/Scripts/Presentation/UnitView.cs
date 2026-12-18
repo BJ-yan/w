@@ -9,15 +9,11 @@ namespace W.Presentation
 {
     /// <summary>
     /// 单个 SimUnit 的 3D 表现与 NavMesh 寻路控制器：
-    /// 驱动 52 骨骼写实步兵 Animator（行军/瞄准/射击/压制伏地）、真实坦克炮塔后坐力、选中光环、
-    /// 头顶血条/压制条/掩体盾标，并同步真实坐标回模拟层。
+    /// 驱动《英雄连3》风格的单兵独立行动代理（SoldierMemberAgent）、掩体边缘吸附跪射、
+    /// 交错火力与换弹/掷弹/受击/阵亡动画、真实坦克炮塔后坐力与战术头顶状态条。
     /// </summary>
     public class UnitView : MonoBehaviour
     {
-        private static readonly int SpeedHash = Animator.StringToHash("Speed");
-        private static readonly int ShootHash = Animator.StringToHash("Shoot");
-        private static readonly int PinnedHash = Animator.StringToHash("Pinned");
-
         public int UnitId { get; private set; }
         public SimUnit SimUnit { get; private set; }
         public Transform MuzzlePoint { get; private set; }
@@ -26,10 +22,8 @@ namespace W.Presentation
         private NavMeshAgent _agent;
         private Transform _aimPivot;
         private Vector3 _aimPivotBaseLocalPos;
-        private List<Transform> _members;
-        private List<Animator> _animators;
-        private float[] _memberBaseY;
-        private Quaternion[] _memberBaseRot;
+        private List<SoldierMemberAgent> _soldiers = new List<SoldierMemberAgent>();
+        private CoverWallView[] _sceneCovers;
         private float _animSeed;
 
         private GameObject _selectionRing;
@@ -39,8 +33,10 @@ namespace W.Presentation
         private MeshRenderer _coverShieldRenderer;
         private MeshRenderer _supplyPipRenderer;
         private float _recoilTimer;
-        private float _hitFlashTimer;
         private float _lastKnownHp;
+        private int _lastAliveCount;
+        private float _combatRecentTimer;
+        private int _shotRoundRobin;
 
         public void Initialize(SimUnit simUnit, BattlefieldVisualLibrary visualLibrary = null)
         {
@@ -48,31 +44,9 @@ namespace W.Presentation
             UnitId = simUnit.Id;
             _animSeed = (simUnit.Id * 1.73f) % 6.28f;
             _lastKnownHp = simUnit.Health;
+            _lastAliveCount = simUnit.AliveMembers;
 
-            // 1. 构建写实 3D 单位模型并采集人形 Animator
-            _members = BattlefieldUnitBuilder.BuildUnitModel(
-                transform,
-                simUnit.Archetype,
-                visualLibrary,
-                out _aimPivot,
-                out var muzzle,
-                out _animators);
-
-            MuzzlePoint = muzzle != null ? muzzle : transform;
-            if (_aimPivot != null)
-            {
-                _aimPivotBaseLocalPos = _aimPivot.localPosition;
-            }
-
-            _memberBaseY = new float[_members.Count];
-            _memberBaseRot = new Quaternion[_members.Count];
-            for (int i = 0; i < _members.Count; i++)
-            {
-                _memberBaseY[i] = _members[i].localPosition.y;
-                _memberBaseRot[i] = _members[i].localRotation;
-            }
-
-            // 2. 精确盒体选区 Collider（供鼠标点选与框选命中）
+            // 1. 先定位到真实 NavMesh 坐标，再装配独立单兵代理
             var box = gameObject.AddComponent<BoxCollider>();
             if (simUnit.Archetype.IsArmored)
             {
@@ -82,15 +56,14 @@ namespace W.Presentation
             else
             {
                 box.center = new Vector3(0f, 0.95f, -0.15f);
-                box.size = new Vector3(2.6f, 1.9f, 2.5f);
+                box.size = new Vector3(3.1f, 1.9f, 2.9f);
             }
 
-            // 3. 配置 NavMeshAgent（不与 NavMeshObstacle 并存）
             _agent = gameObject.AddComponent<NavMeshAgent>();
             _agent.speed = simUnit.Archetype.MoveSpeed;
             _agent.angularSpeed = simUnit.Archetype.TurnSpeedDeg;
             _agent.acceleration = simUnit.Archetype.IsArmored ? 7.5f : 14f;
-            _agent.radius = simUnit.Archetype.IsArmored ? 1.45f : 0.85f;
+            _agent.radius = simUnit.Archetype.IsArmored ? 1.45f : 0.90f;
             _agent.height = 1.9f;
             _agent.stoppingDistance = 0.6f;
             _agent.autoBraking = true;
@@ -112,6 +85,30 @@ namespace W.Presentation
                 transform.rotation = Quaternion.LookRotation(initialFwd.normalized, Vector3.up);
             }
 
+            // 2. 构建 1938 历史差异化模型与独立单兵代理
+            _soldiers = BattlefieldUnitBuilder.BuildUnitModel(
+                transform,
+                simUnit.Archetype,
+                visualLibrary,
+                out _aimPivot,
+                out var muzzle);
+
+            MuzzlePoint = muzzle != null ? muzzle : transform;
+            if (_aimPivot != null)
+            {
+                _aimPivotBaseLocalPos = _aimPivot.localPosition;
+            }
+
+            // 让每名步兵以正确的初始世界坐标独立启动（绝不锁死在班组父节点刚体上）
+            for (int i = 0; i < _soldiers.Count; i++)
+            {
+                var s = _soldiers[i];
+                Vector3 slotWorld = transform.TransformPoint(s.BaseLocalOffset);
+                s.Initialize(s.SlotIndex, s.BaseLocalOffset, s.StanceRole, s.MuzzlePoint, slotWorld, transform.rotation, _animSeed + i * 2.13f);
+            }
+
+            _sceneCovers = FindObjectsByType<CoverWallView>();
+
             BuildSelectionRingAndOverheadHud();
             SetSelected(false);
         }
@@ -127,16 +124,45 @@ namespace W.Presentation
 
         public void NotifyShotFired()
         {
-            _recoilTimer = 0.15f;
-            if (_animators != null)
+            _recoilTimer = 0.16f;
+            _combatRecentTimer = 3.5f;
+
+            // 交错触发班内 2~3 名存活士兵开火与换弹（绝不让全班机械同步抽搐！）
+            if (_soldiers.Count > 0)
             {
-                for (int i = 0; i < _animators.Count; i++)
+                int aliveSoldiers = 0;
+                for (int i = 0; i < _soldiers.Count; i++)
                 {
-                    var a = _animators[i];
-                    if (a != null && a.isActiveAndEnabled && a.runtimeAnimatorController != null)
+                    if (!_soldiers[i].IsDead) aliveSoldiers++;
+                }
+
+                int volleyCount = Mathf.Min(aliveSoldiers, SimUnit.Archetype.Category == UnitCategory.SupportWeapon ? 2 : 3);
+                for (int v = 0; v < volleyCount; v++)
+                {
+                    int idx = (_shotRoundRobin + v) % _soldiers.Count;
+                    var s = _soldiers[idx];
+                    if (!s.IsDead)
                     {
-                        a.SetTrigger(ShootHash);
+                        s.ScheduleShot(v * 0.09f + (idx % 3) * 0.04f);
+                        if (v == 0 && s.MuzzlePoint != null)
+                        {
+                            MuzzlePoint = s.MuzzlePoint;
+                        }
                     }
+                }
+                _shotRoundRobin = (_shotRoundRobin + 1) % Mathf.Max(1, _soldiers.Count);
+            }
+        }
+
+        public void NotifyGrenadeThrown()
+        {
+            _combatRecentTimer = 4.0f;
+            for (int i = 0; i < _soldiers.Count; i++)
+            {
+                if (!_soldiers[i].IsDead)
+                {
+                    _soldiers[i].TriggerGrenadeThrow();
+                    break;
                 }
             }
         }
@@ -147,18 +173,54 @@ namespace W.Presentation
 
             if (!SimUnit.IsAlive)
             {
-                if (gameObject.activeSelf)
+                // 全班阵亡时让剩余士兵触发真实倒地动画，延迟隐藏节点
+                for (int i = 0; i < _soldiers.Count; i++)
+                {
+                    if (!_soldiers[i].IsDead)
+                    {
+                        _soldiers[i].TriggerDeath(i + UnitId);
+                    }
+                    _soldiers[i].SyncMember(dt, _soldiers[i].transform.position, transform.forward, 0f, false, false, SuppressionState.Normal);
+                }
+
+                if (_selectionRing != null) _selectionRing.SetActive(false);
+                if (_statusAnchor != null) _statusAnchor.gameObject.SetActive(false);
+
+                if (SimUnit.Archetype.IsArmored && gameObject.activeSelf)
                 {
                     gameObject.SetActive(false);
                 }
                 return;
             }
 
-            if (SimUnit.Health < _lastKnownHp - 0.1f)
+            if (SimUnit.Health < _lastKnownHp - 1.5f)
             {
-                _hitFlashTimer = 0.18f;
+                _combatRecentTimer = 4.0f;
+                // 受伤时随机让一名存活士兵触发受击硬直
+                if (_soldiers.Count > 0)
+                {
+                    int hitIdx = Mathf.Abs((int)(Time.time * 17f) + UnitId) % _soldiers.Count;
+                    if (!_soldiers[hitIdx].IsDead)
+                    {
+                        _soldiers[hitIdx].TriggerDamageFlinch();
+                    }
+                }
             }
             _lastKnownHp = SimUnit.Health;
+
+            // 减员时触发对应士兵的真实阵亡倒地动画
+            int curAlive = SimUnit.AliveMembers;
+            if (curAlive < _lastAliveCount && _soldiers.Count > 0)
+            {
+                for (int i = curAlive; i < _soldiers.Count; i++)
+                {
+                    if (!_soldiers[i].IsDead)
+                    {
+                        _soldiers[i].TriggerDeath(i + UnitId);
+                    }
+                }
+            }
+            _lastAliveCount = curAlive;
 
             UpdateNavigation(dt);
             UpdateVisualPose(dt);
@@ -221,7 +283,6 @@ namespace W.Presentation
                 }
             }
 
-            // 倒车时车头保持与行驶方向相反，保护正面装甲
             if (SimUnit.CurrentOrder == OrderType.ReverseMove && _agent.velocity.sqrMagnitude > 0.1f)
             {
                 Vector3 backDir = -new Vector3(_agent.velocity.x, 0f, _agent.velocity.z).normalized;
@@ -238,7 +299,6 @@ namespace W.Presentation
                 }
             }
 
-            // 将 NavMesh 真实位置与朝向写回模拟层
             SimUnit.Position = new float2(transform.position.x, transform.position.z);
             Vector3 fwd = transform.forward;
             SimUnit.Forward = math.normalizesafe(new float2(fwd.x, fwd.z), new float2(0f, 1f));
@@ -247,75 +307,87 @@ namespace W.Presentation
         private void UpdateVisualPose(float dt)
         {
             _recoilTimer = Mathf.Max(0f, _recoilTimer - dt);
-            _hitFlashTimer = Mathf.Max(0f, _hitFlashTimer - dt);
-
-            float speed = _agent != null ? _agent.velocity.magnitude : 0f;
-            bool moving = speed > 0.25f;
-            SuppressionState suppState = SimUnit.SuppressionState;
+            _combatRecentTimer = Mathf.Max(0f, _combatRecentTimer - dt);
 
             if (SimUnit.Archetype.IsArmored)
             {
                 if (_aimPivot != null && _aimPivot != transform)
                 {
-                    float recoilZ = _recoilTimer > 0f ? -0.14f * (_recoilTimer / 0.15f) : 0f;
+                    float recoilZ = _recoilTimer > 0f ? -0.14f * (_recoilTimer / 0.16f) : 0f;
                     _aimPivot.localPosition = _aimPivotBaseLocalPos + new Vector3(0f, 0f, recoilZ);
                 }
                 return;
             }
 
-            bool hasRiggedAnimators = _animators != null && _animators.Count > 0;
-            int alive = SimUnit.AliveMembers;
+            float squadMoveSpeed = _agent != null ? _agent.velocity.magnitude : 0f;
+            bool inCover = SimUnit.CurrentCover >= CoverLevel.Light;
+            bool inCombat = _combatRecentTimer > 0f || SimUnit.CurrentOrder == OrderType.AttackTarget;
+            CoverWallView nearestCover = (inCover && squadMoveSpeed < 0.35f && SimUnit.Archetype.Category == UnitCategory.Infantry)
+                ? FindNearestActiveCover(transform.position)
+                : null;
 
-            for (int i = 0; i < _members.Count; i++)
+            Vector3 lookDir = new Vector3(SimUnit.Forward.x, 0f, SimUnit.Forward.y);
+            if (lookDir.sqrMagnitude < 0.01f) lookDir = transform.forward;
+
+            for (int i = 0; i < _soldiers.Count; i++)
             {
-                var m = _members[i];
-                if (m == null) continue;
+                var s = _soldiers[i];
+                Vector3 desiredSlotWorld = ComputeSoldierSlotWorld(s, i, _soldiers.Count, nearestCover);
+                s.SyncMember(dt, desiredSlotWorld, lookDir, Mathf.Max(squadMoveSpeed, SimUnit.Archetype.MoveSpeed), inCover, inCombat, SimUnit.SuppressionState);
+            }
+        }
 
-                bool show = i < alive;
-                if (m.gameObject.activeSelf != show)
+        private Vector3 ComputeSoldierSlotWorld(SoldierMemberAgent s, int index, int total, CoverWallView cover)
+        {
+            // 若步兵班正依托沙袋/残垣掩体作战，则自动沿掩体背面一字排开蹲伏射击（标志性《英雄连3》掩体吸附！）
+            if (cover != null && total > 1)
+            {
+                bool alongX = cover.HalfExtents.x >= cover.HalfExtents.y;
+                float halfSpan = Mathf.Min(alongX ? cover.HalfExtents.x : cover.HalfExtents.y, 3.2f) * 0.85f;
+                Vector3 tangent = alongX ? Vector3.right : Vector3.forward;
+                Vector3 coverFwd = new Vector3(cover.ForwardNormal.x, 0f, cover.ForwardNormal.y).normalized;
+                if (coverFwd.sqrMagnitude < 0.01f) coverFwd = Vector3.forward;
+
+                // 判定单位位于掩体哪一侧，紧贴安全背面站位
+                Vector3 toUnit = transform.position - cover.transform.position;
+                float sideSign = Vector3.Dot(toUnit, coverFwd) >= 0f ? 1f : -1f;
+                float depthOffset = (alongX ? cover.HalfExtents.y : cover.HalfExtents.x) + 0.85f + (index >= 4 ? 0.85f : 0f);
+                int rowIndex = index < 4 ? index : (index - 4);
+                int rowCount = index < 4 ? Mathf.Min(total, 4) : (total - 4);
+                float t = rowCount <= 1 ? 0f : Mathf.Lerp(-halfSpan, halfSpan, rowIndex / (float)(rowCount - 1));
+
+                Vector3 slot = cover.transform.position + tangent * t + coverFwd * (sideSign * depthOffset);
+                slot.y = transform.position.y;
+                return slot;
+            }
+
+            return transform.TransformPoint(s.BaseLocalOffset);
+        }
+
+        private CoverWallView FindNearestActiveCover(Vector3 worldPos)
+        {
+            if (_sceneCovers == null) return null;
+            CoverWallView best = null;
+            float bestDistSq = 24f;
+            for (int i = 0; i < _sceneCovers.Length; i++)
+            {
+                var c = _sceneCovers[i];
+                if (c == null || (c.SimCover != null && c.SimCover.IsDestroyed)) continue;
+                float dSq = (c.transform.position - worldPos).sqrMagnitude;
+                if (dSq < bestDistSq)
                 {
-                    m.gameObject.SetActive(show);
-                }
-                if (!show) continue;
-
-                if (hasRiggedAnimators && i < _animators.Count && _animators[i] != null && _animators[i].runtimeAnimatorController != null)
-                {
-                    var anim = _animators[i];
-                    anim.SetFloat(SpeedHash, speed);
-                    anim.SetBool(PinnedHash, suppState == SuppressionState.Pinned);
-
-                    // 被机枪压制/钉死时士兵俯身贴地，直观反馈 CoH3 压制机制
-                    float crouchOffset = suppState == SuppressionState.Pinned ? -0.34f : (suppState == SuppressionState.Suppressed ? -0.14f : 0f);
-                    float crouchPitch = suppState == SuppressionState.Pinned ? 36f : (suppState == SuppressionState.Suppressed ? 14f : 0f);
-                    var p = m.localPosition;
-                    p.y = Mathf.Lerp(p.y, _memberBaseY[i] + crouchOffset, Mathf.Clamp01(dt * 8f));
-                    m.localPosition = p;
-                    m.localRotation = Quaternion.Slerp(
-                        m.localRotation,
-                        _memberBaseRot[i] * Quaternion.Euler(crouchPitch, 0f, 0f),
-                        Mathf.Clamp01(dt * 8f));
-                }
-                else
-                {
-                    float phase = Time.time * (moving ? 9.5f : 2.2f) + _animSeed + i * 1.1f;
-                    float bob = moving ? Mathf.Abs(Mathf.Sin(phase)) * 0.10f : Mathf.Sin(phase) * 0.025f;
-                    float crouchOffset = suppState == SuppressionState.Pinned ? -0.32f : (suppState == SuppressionState.Suppressed ? -0.16f : 0f);
-                    float crouchPitch = suppState == SuppressionState.Pinned ? 38f : (suppState == SuppressionState.Suppressed ? 16f : (moving ? 8f : 0f));
-
-                    var p = m.localPosition;
-                    p.y = _memberBaseY[i] + bob + crouchOffset;
-                    m.localPosition = p;
-                    float sway = moving ? Mathf.Sin(phase) * 5f : 0f;
-                    m.localRotation = _memberBaseRot[i] * Quaternion.Euler(crouchPitch, 0f, sway);
+                    bestDistSq = dSq;
+                    best = c;
                 }
             }
+            return best;
         }
 
         private void BuildSelectionRingAndOverheadHud()
         {
             _selectionRing = new GameObject("SelectionRing");
             _selectionRing.transform.SetParent(transform, false);
-            float ringSize = SimUnit.Archetype.IsArmored ? 4.4f : 3.1f;
+            float ringSize = SimUnit.Archetype.IsArmored ? 4.4f : (SimUnit.Archetype.SquadSize >= 7 ? 3.8f : 3.2f);
             _selectionRing.transform.localPosition = new Vector3(0f, 0.06f, 0f);
             _selectionRing.transform.localScale = new Vector3(ringSize, 1f, ringSize);
             var ringMf = _selectionRing.AddComponent<MeshFilter>();
@@ -327,7 +399,7 @@ namespace W.Presentation
 
             var anchor = new GameObject("OverheadStatus");
             anchor.transform.SetParent(transform, false);
-            anchor.transform.localPosition = new Vector3(0f, SimUnit.Archetype.IsArmored ? 3.25f : 2.75f, 0f);
+            anchor.transform.localPosition = new Vector3(0f, SimUnit.Archetype.IsArmored ? 3.25f : 2.85f, 0f);
             _statusAnchor = anchor.transform;
 
             CreateBarQuad("Bg", _statusAnchor, new Vector3(0f, 0f, 0.02f), new Vector3(2.15f, 0.36f, 1f),

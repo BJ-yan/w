@@ -1,32 +1,45 @@
 using Unity.Cinemachine;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 namespace W.Presentation
 {
     /// <summary>
     /// 基于 Cinemachine 3.x 的 RTS 战术相机控制器：
-    /// 标题界面自动环绕台儿庄运河古城；对战时支持 WASD 平移、滚轮俯仰缩放、Q/E 与中键旋转，以及 Cinemachine Impulse 炮击震屏。
+    /// 标题界面自动环绕台儿庄运河古城；实战与单位测试场支持：
+    /// - WASD / 方向键平移
+    /// - 鼠标滚轮缩放距离（5.5m 贴近检视士兵装备 ~ 54m 全图俯瞰）
+    /// - 鼠标中键拖动 或 Alt+左键拖动 同时自由调整水平旋转角（Yaw）与俯仰角（Pitch 15°~75°）
+    /// - Q/E 旋转视角，Z/C 或 PageUp/PageDown 调整俯仰角，Home/Backspace 一键重置视角
+    /// - 暂停状态下依然可自由旋转、拉近与调俯仰角观察模型与战况
     /// </summary>
     public class TacticalCameraRig : MonoBehaviour
     {
         [Header("Bounds & Speed")]
         [SerializeField] private float panSpeed = 28f;
-        [SerializeField] private float yawSpeed = 75f;
-        [SerializeField] private float zoomSpeed = 3.5f;
-        [SerializeField] private float minHeight = 14f;
-        [SerializeField] private float maxHeight = 42f;
-        [SerializeField] private float mapHalfBound = 44f;
+        [SerializeField] private float yawSpeed = 80f;
+        [SerializeField] private float pitchSpeed = 42f;
+        [SerializeField] private float zoomSpeed = 4.2f;
+        [SerializeField] private float minDistance = 5.5f;
+        [SerializeField] private float maxDistance = 54f;
+        [SerializeField] private float minPitchDeg = 15f;
+        [SerializeField] private float maxPitchDeg = 75f;
+        [SerializeField] private float defaultPitchDeg = 44f;
+        [SerializeField] private float mapHalfBound = 46f;
 
         private Transform _focusPivot;
         private CinemachineCamera _cinemachineCamera;
         private CinemachineFollow _follow;
         private CinemachineImpulseSource _impulseSource;
 
-        private Vector3 _targetFocus = new Vector3(0f, 0f, -12f);
-        private float _targetHeight = 26f;
+        private Vector3 _targetFocus = new Vector3(0f, 0.8f, -12f);
+        private float _targetDistance = 30f;
+        private float _targetPitchDeg = 44f;
         private float _targetYaw;
-        private float _currentHeight = 26f;
+
+        private float _currentDistance = 30f;
+        private float _currentPitchDeg = 44f;
         private float _currentYaw;
         private bool _orbitBackdropMode = true;
 
@@ -47,9 +60,26 @@ namespace W.Presentation
             _orbitBackdropMode = orbit;
             if (!orbit)
             {
-                _targetFocus = new Vector3(0f, 0f, -14f);
-                _targetHeight = 26f;
+                _targetFocus = new Vector3(0f, 0.8f, -14f);
+                _targetDistance = 32f;
+                _targetPitchDeg = defaultPitchDeg;
                 _targetYaw = 0f;
+            }
+        }
+
+        public void SetArenaPreset(Vector3 focus, float distance, float pitchDeg, float yawDeg)
+        {
+            _orbitBackdropMode = false;
+            _targetFocus = focus;
+            _targetDistance = Mathf.Clamp(distance, minDistance, maxDistance);
+            _targetPitchDeg = Mathf.Clamp(pitchDeg, minPitchDeg, maxPitchDeg);
+            _targetYaw = yawDeg;
+            _currentDistance = _targetDistance;
+            _currentPitchDeg = _targetPitchDeg;
+            _currentYaw = _targetYaw;
+            if (_focusPivot != null)
+            {
+                _focusPivot.position = focus;
             }
         }
 
@@ -57,8 +87,14 @@ namespace W.Presentation
         {
             _targetFocus = new Vector3(
                 Mathf.Clamp(worldPoint.x, -mapHalfBound, mapHalfBound),
-                0f,
+                0.8f,
                 Mathf.Clamp(worldPoint.z, -mapHalfBound, mapHalfBound));
+        }
+
+        public void SetPitchAndDistance(float pitchDeg, float distance)
+        {
+            _targetPitchDeg = Mathf.Clamp(pitchDeg, minPitchDeg, maxPitchDeg);
+            _targetDistance = Mathf.Clamp(distance, minDistance, maxDistance);
         }
 
         public void TriggerExplosionShake(float strength = 0.65f)
@@ -70,7 +106,10 @@ namespace W.Presentation
         }
 
         public Vector3 FocusPosition => _focusPivot != null ? _focusPivot.position : _targetFocus;
-        public float CurrentHeight => _currentHeight;
+        public float CurrentDistance => _currentDistance;
+        public float CurrentPitchDeg => _currentPitchDeg;
+        public float CurrentYawDeg => _currentYaw;
+        public float CurrentHeight => _currentDistance * Mathf.Sin(_currentPitchDeg * Mathf.Deg2Rad);
 
         private void Awake()
         {
@@ -121,27 +160,31 @@ namespace W.Presentation
                 if (_focusPivot == null || _follow == null) return;
             }
 
-            float dt = Time.unscaledDeltaTime;
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
             if (_orbitBackdropMode)
             {
-                _targetFocus = Vector3.Lerp(_targetFocus, new Vector3(0f, 0f, 2f), dt * 1.5f);
-                _targetHeight = Mathf.Lerp(_targetHeight, 25f, dt * 1.5f);
-                _targetYaw += 5.2f * dt;
+                _targetFocus = Vector3.Lerp(_targetFocus, new Vector3(0f, 0.8f, 2f), dt * 1.5f);
+                _targetDistance = Mathf.Lerp(_targetDistance, 33f, dt * 1.5f);
+                _targetPitchDeg = Mathf.Lerp(_targetPitchDeg, 36f, dt * 1.5f);
+                _targetYaw += 4.8f * dt;
             }
-            else if (Time.timeScale > 0.01f)
+            else
             {
+                // 暂停期间也允许玩家自由平移、旋转、拉近和调整俯仰角，方便检视单位与战况
                 ReadRtsCameraInput(dt);
             }
 
-            _focusPivot.position = Vector3.Lerp(_focusPivot.position, _targetFocus, Mathf.Clamp01(dt * 9f));
-            _currentHeight = Mathf.Lerp(_currentHeight, _targetHeight, Mathf.Clamp01(dt * 9f));
-            _currentYaw = Mathf.LerpAngle(_currentYaw, _targetYaw, Mathf.Clamp01(dt * 10f));
+            _focusPivot.position = Vector3.Lerp(_focusPivot.position, _targetFocus, Mathf.Clamp01(dt * 11f));
+            _currentDistance = Mathf.Lerp(_currentDistance, _targetDistance, Mathf.Clamp01(dt * 10f));
+            _currentPitchDeg = Mathf.Lerp(_currentPitchDeg, _targetPitchDeg, Mathf.Clamp01(dt * 11f));
+            _currentYaw = Mathf.LerpAngle(_currentYaw, _targetYaw, Mathf.Clamp01(dt * 11f));
 
-            // 高度越高俯角越陡，兼顾巷战近景细节与大局视野
-            float zoomT = Mathf.InverseLerp(minHeight, maxHeight, _currentHeight);
-            float horizontalBack = Mathf.Lerp(14f, 30f, zoomT);
+            float pitchRad = _currentPitchDeg * Mathf.Deg2Rad;
+            float yOffset = Mathf.Max(1.0f, _currentDistance * Mathf.Sin(pitchRad));
+            float horizBack = _currentDistance * Mathf.Cos(pitchRad);
+
             Quaternion yawRot = Quaternion.Euler(0f, _currentYaw, 0f);
-            _follow.FollowOffset = yawRot * new Vector3(0f, _currentHeight, -horizontalBack);
+            _follow.FollowOffset = yawRot * new Vector3(0f, yOffset, -horizBack);
         }
 
         private void ReadRtsCameraInput(float dt)
@@ -149,6 +192,8 @@ namespace W.Presentation
             var kb = Keyboard.current;
             var mouse = Mouse.current;
             Vector2 move = Vector2.zero;
+            bool altHeld = kb != null && (kb.leftAltKey.isPressed || kb.rightAltKey.isPressed);
+            bool pointerOverUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
 
             if (kb != null)
             {
@@ -159,20 +204,40 @@ namespace W.Presentation
 
                 if (kb.qKey.isPressed) _targetYaw -= yawSpeed * dt;
                 if (kb.eKey.isPressed) _targetYaw += yawSpeed * dt;
+
+                // 键盘俯仰角调节：Z / PageDown 压低视角看近景，C / PageUp 抬高俯视视角
+                if (kb.zKey.isPressed || kb.pageDownKey.isPressed)
+                {
+                    _targetPitchDeg = Mathf.Clamp(_targetPitchDeg - pitchSpeed * dt, minPitchDeg, maxPitchDeg);
+                }
+                if (kb.cKey.isPressed || kb.pageUpKey.isPressed)
+                {
+                    _targetPitchDeg = Mathf.Clamp(_targetPitchDeg + pitchSpeed * dt, minPitchDeg, maxPitchDeg);
+                }
+
+                if (kb.homeKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame)
+                {
+                    _targetPitchDeg = defaultPitchDeg;
+                    _targetYaw = 0f;
+                }
             }
 
-            if (mouse != null)
+            if (mouse != null && !pointerOverUi)
             {
                 float scrollY = mouse.scroll.ReadValue().y;
                 if (Mathf.Abs(scrollY) > 0.01f)
                 {
-                    _targetHeight = Mathf.Clamp(_targetHeight - Mathf.Sign(scrollY) * zoomSpeed, minHeight, maxHeight);
+                    float zoomStep = Mathf.Lerp(1.6f, zoomSpeed, Mathf.InverseLerp(minDistance, maxDistance, _targetDistance));
+                    _targetDistance = Mathf.Clamp(_targetDistance - Mathf.Sign(scrollY) * zoomStep, minDistance, maxDistance);
                 }
 
-                if (mouse.middleButton.isPressed)
+                // 中键拖动 或 Alt+左键拖动：水平拖转 Yaw，垂直拖调 Pitch 俯仰角（《英雄连3》标准手势）
+                bool orbitDrag = mouse.middleButton.isPressed || (altHeld && mouse.leftButton.isPressed);
+                if (orbitDrag)
                 {
-                    float deltaX = mouse.delta.ReadValue().x;
-                    _targetYaw += deltaX * 0.22f;
+                    Vector2 delta = mouse.delta.ReadValue();
+                    _targetYaw += delta.x * 0.24f;
+                    _targetPitchDeg = Mathf.Clamp(_targetPitchDeg - delta.y * 0.20f, minPitchDeg, maxPitchDeg);
                 }
             }
 
@@ -182,8 +247,8 @@ namespace W.Presentation
                 Quaternion yawRot = Quaternion.Euler(0f, _currentYaw, 0f);
                 Vector3 fwd = yawRot * Vector3.forward;
                 Vector3 right = yawRot * Vector3.right;
-                float heightScale = Mathf.Lerp(0.75f, 1.35f, Mathf.InverseLerp(minHeight, maxHeight, _currentHeight));
-                _targetFocus += (fwd * move.y + right * move.x) * (panSpeed * heightScale * dt);
+                float distScale = Mathf.Lerp(0.35f, 1.40f, Mathf.InverseLerp(minDistance, maxDistance, _currentDistance));
+                _targetFocus += (fwd * move.y + right * move.x) * (panSpeed * distScale * dt);
                 _targetFocus.x = Mathf.Clamp(_targetFocus.x, -mapHalfBound, mapHalfBound);
                 _targetFocus.z = Mathf.Clamp(_targetFocus.z, -mapHalfBound, mapHalfBound);
             }

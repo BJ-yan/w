@@ -24,9 +24,9 @@ namespace W.Editor
         private const string PbrTexDir = "Assets/_Project/Art/Textures/PBR";
         private const string VfxTexDir = "Assets/_Project/Art/Textures/VFX";
         private const string PbrMatDir = "Assets/_Project/Art/Materials/PBR";
-        private const string PcRendererPath = "Assets/Settings/PC_Renderer.asset";
-        private const string PcRpAssetPath = "Assets/Settings/PC_RPAsset.asset";
-        private const string VolumeProfilePath = "Assets/_Project/Settings/BattlefieldVolumeProfile.asset";
+        private const string PcRendererPath = "Assets/_Project/Settings/Rendering/PC_Renderer.asset";
+        private const string PcRpAssetPath = "Assets/_Project/Settings/Rendering/PC_RPAsset.asset";
+        private const string VolumeProfilePath = "Assets/_Project/Settings/Rendering/BattlefieldVolumeProfile.asset";
 
         [MenuItem("W/Upgrade 1938 Taierzhuang PBR & URP Pipeline")]
         public static void RunFullUpgradeMenu()
@@ -65,9 +65,9 @@ namespace W.Editor
         {
             string[] brokenPrefabs =
             {
-                "Assets/Low Poly Weapon Series V 4/Prefabs/Low Poly Series V 4 New/Weapons/PreSet/WWII_LMG_B_PreSet.prefab",
-                "Assets/Kevin Iglesias/Human Animations/Unity Demo Scenes/Human Soldier Animations/Prefabs/SoldierRifleM.prefab",
-                "Assets/Erbeilo3D Built_in RP/Houses/Bridge.prefab"
+                "Assets/ThirdParty/VehiclesAndWeapons/LowPolyWeaponsV4/Prefabs/Low Poly Series V 4 New/Weapons/PreSet/WWII_LMG_B_PreSet.prefab",
+                "Assets/ThirdParty/Animations/Kevin Iglesias/Human Animations/Unity Demo Scenes/Human Soldier Animations/Prefabs/SoldierRifleM.prefab",
+                "Assets/ThirdParty/Environment/Erbeilo3D/Houses/Bridge.prefab"
             };
 
             int deleted = 0;
@@ -88,15 +88,15 @@ namespace W.Editor
         {
             string[] searchRoots =
             {
-                "Assets/Bags - Props for Interior",
-                "Assets/World War 1 Pack",
-                "Assets/Erbeilo3D Built_in RP",
-                "Assets/boxes_pack",
-                "Assets/Kevin Iglesias",
-                "Assets/WW2 Armed Forces Demo",
-                "Assets/Defensive_props",
-                "Assets/EmbersStorm – Mediterranean Ruins Building Kit",
-                "Assets/Low Poly Weapon Series V 4"
+                "Assets/ThirdParty/Props/Bags",
+                "Assets/ThirdParty/Environment/WorldWar1Pack",
+                "Assets/ThirdParty/Environment/Erbeilo3D",
+                "Assets/ThirdParty/Props/BoxesPack",
+                "Assets/ThirdParty/Animations/Kevin Iglesias",
+                "Assets/ThirdParty/VehiclesAndWeapons/WW2ArmedForces",
+                "Assets/ThirdParty/Props/DefensiveProps",
+                "Assets/ThirdParty/Environment/EmbersStorm",
+                "Assets/ThirdParty/VehiclesAndWeapons/LowPolyWeaponsV4"
             };
 
             var existingRoots = new List<string>();
@@ -838,20 +838,20 @@ namespace W.Editor
         {
             string[] assetPaths =
             {
-                "Assets/WW2 Armed Forces Demo/Prefabs/Carro_Armato_M13_40.prefab",
-                "Assets/Kevin Iglesias/Human Animations/Models/HumanM_Model.fbx",
-                "Assets/Kevin Iglesias/Human Animations/Unity Demo Scenes/Human Soldier Animations/Models/Human_SoldierHelmet.fbx",
-                "Assets/Low Poly Weapon Series V 4/Models/Low Poly Series V 4 New/Weapons/WWII_Rifle_A.fbx",
-                "Assets/Low Poly Weapon Series V 4/Models/Low Poly Series V 4 New/Weapons/WWII_LMG_B.fbx",
-                "Assets/Defensive_props/Prefabs/defence/howitzer.prefab",
-                "Assets/Defensive_props/models/Defensive_props.fbx",
-                "Assets/Bags - Props for Interior/Bags - Props for Interior/models/prefab/bags_1.prefab",
-                "Assets/EmbersStorm – Mediterranean Ruins Building Kit/Prefabs/Walls/Ruins_BrokenWall_A.prefab",
-                "Assets/EmbersStorm – Mediterranean Ruins Building Kit/Prefabs/Walls/Ruins_Arch_A.prefab",
-                "Assets/EmbersStorm – Mediterranean Ruins Building Kit/Prefabs/Walls/Ruins_Wall_Plain_A.prefab",
-                "Assets/World War 1 Pack/Prefabs/Destroyed_House_V1.prefab",
-                "Assets/boxes_pack/Prefab/pbr_box_ammo.prefab",
-                "Assets/Erbeilo3D Built_in RP/3D Model/Bridge/Model/Bridge.fbx"
+                "Assets/ThirdParty/VehiclesAndWeapons/WW2ArmedForces/Prefabs/Carro_Armato_M13_40.prefab",
+                "Assets/ThirdParty/Animations/Kevin Iglesias/Human Animations/Models/HumanM_Model.fbx",
+                "Assets/ThirdParty/Animations/Kevin Iglesias/Human Animations/Unity Demo Scenes/Human Soldier Animations/Models/Human_SoldierHelmet.fbx",
+                "Assets/ThirdParty/VehiclesAndWeapons/LowPolyWeaponsV4/Models/Low Poly Series V 4 New/Weapons/WWII_Rifle_A.fbx",
+                "Assets/ThirdParty/VehiclesAndWeapons/LowPolyWeaponsV4/Models/Low Poly Series V 4 New/Weapons/WWII_LMG_B.fbx",
+                "Assets/ThirdParty/Props/DefensiveProps/Prefabs/defence/howitzer.prefab",
+                "Assets/ThirdParty/Props/DefensiveProps/models/Defensive_props.fbx",
+                "Assets/ThirdParty/Props/Bags/Bags - Props for Interior/models/prefab/bags_1.prefab",
+                "Assets/ThirdParty/Environment/EmbersStorm/Prefabs/Walls/Ruins_BrokenWall_A.prefab",
+                "Assets/ThirdParty/Environment/EmbersStorm/Prefabs/Walls/Ruins_Arch_A.prefab",
+                "Assets/ThirdParty/Environment/EmbersStorm/Prefabs/Walls/Ruins_Wall_Plain_A.prefab",
+                "Assets/ThirdParty/Environment/WorldWar1Pack/Prefabs/Destroyed_House_V1.prefab",
+                "Assets/ThirdParty/Props/BoxesPack/Prefab/pbr_box_ammo.prefab",
+                "Assets/ThirdParty/Environment/Erbeilo3D/3D Model/Bridge/Model/Bridge.fbx"
             };
 
             var sb = new StringBuilder();

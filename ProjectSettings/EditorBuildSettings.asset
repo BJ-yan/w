@@ -8,5 +8,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/BattlefieldSandbox.unity
     guid: 5d2c3c08c8f4c4025a458daba22fe958
+  - enabled: 1
+    path: Assets/_Project/Scenes/UnitTestArena.unity
+    guid: 00000000000000000000000000000000
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

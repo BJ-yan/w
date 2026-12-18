@@ -42,7 +42,8 @@ namespace W.Presentation
         private Material _sparkMat;
         private Material _muzzleFlashMat;
         private Material _smokeBillboardMat;
-        private Material _craterDecalMat;
+        private Mesh _craterDiscMesh;
+        private Material _craterDiscMat;
 
         public void ConfigureVisualLibrary(BattlefieldVisualLibrary library)
         {
@@ -53,9 +54,13 @@ namespace W.Presentation
                 {
                     _smokeBillboardMat = _visualLibrary.BattleSmokeMaterial;
                 }
-                if (_visualLibrary.ShellCraterDecalMaterial != null)
+                if (_visualLibrary.CraterDiscMesh != null)
                 {
-                    _craterDecalMat = _visualLibrary.ShellCraterDecalMaterial;
+                    _craterDiscMesh = _visualLibrary.CraterDiscMesh;
+                }
+                if (_visualLibrary.CraterDiscMaterial != null)
+                {
+                    _craterDiscMat = _visualLibrary.CraterDiscMaterial;
                 }
             }
         }
@@ -254,20 +259,23 @@ namespace W.Presentation
 
         private void SpawnBattleCraterDecal(Vector3 pos, float diameter)
         {
-            if (_craterDecalMat == null) return;
+            if (_craterDiscMesh == null || _craterDiscMat == null) return;
 
-            var decalGo = new GameObject("DynamicShellCraterDecal");
-            decalGo.transform.SetParent(transform, false);
-            decalGo.transform.position = new Vector3(pos.x, 0.5f, pos.z);
-            decalGo.transform.rotation = Quaternion.Euler(90f, Random.Range(0f, 360f), 0f);
+            // 使用纯圆形径向羽化 Mesh 弹坑，从几何上彻底杜绝方形/菱形贴花边缘
+            var craterGo = new GameObject("DynamicShellCrater");
+            craterGo.transform.SetParent(transform, false);
+            craterGo.transform.position = new Vector3(pos.x, 0.052f, pos.z);
+            craterGo.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+            craterGo.transform.localScale = new Vector3(diameter, 1f, diameter);
 
-            var projector = decalGo.AddComponent<DecalProjector>();
-            projector.material = _craterDecalMat;
-            projector.size = new Vector3(diameter, diameter, 2.2f);
-            projector.fadeFactor = 0.92f;
-            projector.drawDistance = 160f;
+            var mf = craterGo.AddComponent<MeshFilter>();
+            mf.sharedMesh = _craterDiscMesh;
+            var mr = craterGo.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = _craterDiscMat;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = false;
 
-            _dynamicCraters.Enqueue(decalGo);
+            _dynamicCraters.Enqueue(craterGo);
             while (_dynamicCraters.Count > MaxDynamicCraters)
             {
                 var oldest = _dynamicCraters.Dequeue();

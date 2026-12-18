@@ -235,7 +235,11 @@ namespace W.Simulation
 
         public SimUnit SpawnUnit(string archetypeId, float2 position, float2 forward)
         {
-            var archetype = TaierzhuangRoster.Get(archetypeId);
+            return SpawnCustomUnit(TaierzhuangRoster.Get(archetypeId), position, forward);
+        }
+
+        public SimUnit SpawnCustomUnit(UnitArchetype archetype, float2 position, float2 forward)
+        {
             var unit = new SimUnit
             {
                 Id = _nextUnitId++,

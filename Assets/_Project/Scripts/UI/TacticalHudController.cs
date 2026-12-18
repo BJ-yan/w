@@ -215,6 +215,12 @@ namespace W.UI
         {
             if (_startBattleBtn != null) _startBattleBtn.clicked += () => _controller?.StartBattle();
 
+            var openArenaBtn = Root.Q<Button>("OpenTestArenaButton");
+            if (openArenaBtn != null) openArenaBtn.clicked += LoadUnitTestArena;
+
+            var pauseArenaBtn = Root.Q<Button>("PauseTestArenaButton");
+            if (pauseArenaBtn != null) pauseArenaBtn.clicked += LoadUnitTestArena;
+
             var pauseBtn = Root.Q<Button>("PauseButton");
             if (pauseBtn != null) pauseBtn.clicked += () => _controller?.TogglePause();
 
@@ -253,6 +259,12 @@ namespace W.UI
             {
                 _sfxVolSlider.RegisterValueChangedCallback(evt => _controller?.Audio?.SetSfxVolume(evt.newValue));
             }
+        }
+
+        private static void LoadUnitTestArena()
+        {
+            Time.timeScale = 1f;
+            UnityEngine.SceneManagement.SceneManager.LoadScene("UnitTestArena");
         }
 
         private void Update()

@@ -139,19 +139,19 @@ namespace W.Presentation
 
         private void SpawnInitialUnits()
         {
-            // 国民革命军（南岸运河阵地）
-            SpawnAndCreateView(TaierzhuangRoster.RocRifleSquad, new float2(-14f, -26f), new float2(0f, 1f));
-            SpawnAndCreateView(TaierzhuangRoster.RocRifleSquad, new float2(14f, -26f), new float2(0f, 1f));
-            SpawnAndCreateView(TaierzhuangRoster.RocHeavyMg, new float2(-2f, -24f), new float2(0f, 1f));
-            SpawnAndCreateView(TaierzhuangRoster.RocAtGun, new float2(8f, -30f), new float2(0f, 1f));
-            SpawnAndCreateView(TaierzhuangRoster.RocMortar, new float2(-10f, -32f), new float2(0f, 1f));
+            // 国民革命军（南岸运河阵地：德械中央军 6人班 + 西北军第31师大刀敢死队 5人班 + 民24水冷重机枪 + 37战防炮 + 82迫击炮）
+            SpawnAndCreateView(TaierzhuangRoster.RocRifleSquad, new float2(-6f, -28f), new float2(0f, 1f));
+            SpawnAndCreateView(TaierzhuangRoster.RocAssaultSquad, new float2(6f, -28f), new float2(0f, 1f));
+            SpawnAndCreateView(TaierzhuangRoster.RocHeavyMg, new float2(0f, -24f), new float2(0f, 1f));
+            SpawnAndCreateView(TaierzhuangRoster.RocAtGun, new float2(12f, -31f), new float2(0f, 1f));
+            SpawnAndCreateView(TaierzhuangRoster.RocMortar, new float2(-12f, -31f), new float2(0f, 1f));
 
-            // 侵华日军濑谷支队（北岸进攻集结地）
-            SpawnAndCreateView(TaierzhuangRoster.IjaRifleSquad, new float2(-16f, 28f), new float2(0f, -1f));
-            SpawnAndCreateView(TaierzhuangRoster.IjaRifleSquad, new float2(16f, 28f), new float2(0f, -1f));
-            SpawnAndCreateView(TaierzhuangRoster.IjaHeavyMg, new float2(0f, 26f), new float2(0f, -1f));
+            // 侵华日军濑谷支队（北岸进攻集结地：8人步兵大分队x2 + 空冷九二式重机枪 + 3人八九式掷弹筒 + 九五式轻坦）
+            SpawnAndCreateView(TaierzhuangRoster.IjaRifleSquad, new float2(-16f, 29f), new float2(0f, -1f));
+            SpawnAndCreateView(TaierzhuangRoster.IjaRifleSquad, new float2(25f, 22f), new float2(0f, -1f));
+            SpawnAndCreateView(TaierzhuangRoster.IjaHeavyMg, new float2(0f, 27f), new float2(0f, -1f));
             SpawnAndCreateView(TaierzhuangRoster.IjaKneeMortar, new float2(-8f, 32f), new float2(0f, -1f));
-            SpawnAndCreateView(TaierzhuangRoster.IjaType95Tank, new float2(14f, 33f), new float2(0f, -1f));
+            SpawnAndCreateView(TaierzhuangRoster.IjaType95Tank, new float2(12f, 31f), new float2(0f, -1f));
 
             // 默认选中首个国军步兵班，开战即可直接下令
             for (int i = 0; i < Simulation.Units.Count; i++)
@@ -307,6 +307,10 @@ namespace W.Presentation
                 if (target != null && Simulation.TryThrowAntiTankGrenade(u.Id, target.Id))
                 {
                     thrown = true;
+                    if (_unitViews.TryGetValue(u.Id, out var uView))
+                    {
+                        uView.NotifyGrenadeThrown();
+                    }
                 }
                 else if (target != null)
                 {
@@ -340,6 +344,7 @@ namespace W.Presentation
 
         private void Update()
         {
+            if (Simulation == null) return;
             if (_mainCamera == null)
             {
                 _mainCamera = Camera.main;

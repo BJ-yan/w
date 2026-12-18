@@ -48,6 +48,11 @@ namespace W.Simulation
         public float AntiTankGrenadePenMm;
 
         public bool IsArmored => FrontArmorMm > 0.1f;
+
+        public UnitArchetype Clone()
+        {
+            return (UnitArchetype)MemberwiseClone();
+        }
     }
 
     /// <summary>
@@ -73,6 +78,16 @@ namespace W.Simulation
             return Archetypes[id];
         }
 
+        public static IReadOnlyList<UnitArchetype> GetAll()
+        {
+            var list = new List<UnitArchetype>(Archetypes.Count);
+            foreach (var kv in Archetypes)
+            {
+                list.Add(kv.Value);
+            }
+            return list;
+        }
+
         public static IReadOnlyList<UnitArchetype> GetCallInOptions(Faction faction)
         {
             var list = new List<UnitArchetype>();
@@ -95,12 +110,12 @@ namespace W.Simulation
                 {
                     Id = RocRifleSquad,
                     DisplayName = "国军德械步兵班",
-                    WeaponSummary = "中正式步枪 · ZB-26 捷克式轻机枪 · 集束手榴弹",
+                    WeaponSummary = "6人实编 · 班长驳壳枪 · 1挺 ZB-26 轻机枪 · 4支中正式步枪+刺刀",
                     Faction = Faction.Nationalist,
                     Category = UnitCategory.Infantry,
                     Role = UnitRole.RifleSquad,
-                    SquadSize = 5,
-                    MaxHealth = 220f,
+                    SquadSize = 6,
+                    MaxHealth = 250f,
                     MoveSpeed = 4.5f,
                     TurnSpeedDeg = 260f,
                     SightRange = 28f,
@@ -126,12 +141,12 @@ namespace W.Simulation
                 {
                     Id = RocHeavyMg,
                     DisplayName = "民24式重机枪班",
-                    WeaponSummary = "7.92mm 马克沁水冷重机枪（强火力压制）",
+                    WeaponSummary = "4人炮组 · 7.92mm 水冷套筒马克沁重机枪（强火力压制）",
                     Faction = Faction.Nationalist,
                     Category = UnitCategory.SupportWeapon,
                     Role = UnitRole.HeavyMachineGun,
-                    SquadSize = 3,
-                    MaxHealth = 175f,
+                    SquadSize = 4,
+                    MaxHealth = 195f,
                     MoveSpeed = 3.1f,
                     TurnSpeedDeg = 180f,
                     SightRange = 30f,
@@ -152,12 +167,12 @@ namespace W.Simulation
                 {
                     Id = RocAtGun,
                     DisplayName = "37mm 战防炮组",
-                    WeaponSummary = "德制 PaK 36 37mm 战防炮（反坦克直瞄）",
+                    WeaponSummary = "4人炮组 · 德制 PaK 36 37mm 反坦克直瞄炮",
                     Faction = Faction.Nationalist,
                     Category = UnitCategory.SupportWeapon,
                     Role = UnitRole.AntiTankGun,
-                    SquadSize = 3,
-                    MaxHealth = 170f,
+                    SquadSize = 4,
+                    MaxHealth = 190f,
                     MoveSpeed = 2.6f,
                     TurnSpeedDeg = 120f,
                     SightRange = 32f,
@@ -178,12 +193,12 @@ namespace W.Simulation
                 {
                     Id = RocMortar,
                     DisplayName = "20式 82mm 迫击炮组",
-                    WeaponSummary = "82mm 曲射迫击炮（高爆清除重掩体与机枪）",
+                    WeaponSummary = "4人炮组 · 82mm 重型曲射迫击炮（高爆清掩体）",
                     Faction = Faction.Nationalist,
                     Category = UnitCategory.SupportWeapon,
                     Role = UnitRole.MortarTeam,
-                    SquadSize = 3,
-                    MaxHealth = 155f,
+                    SquadSize = 4,
+                    MaxHealth = 175f,
                     MoveSpeed = 2.9f,
                     TurnSpeedDeg = 140f,
                     SightRange = 26f,
@@ -203,13 +218,13 @@ namespace W.Simulation
                 [RocAssaultSquad] = new UnitArchetype
                 {
                     Id = RocAssaultSquad,
-                    DisplayName = "台儿庄敢死突击班",
-                    WeaponSummary = "毛瑟盒子炮 · 大刀 · 高爆集束手榴弹（近战破防）",
+                    DisplayName = "西北军第31师大刀敢死队",
+                    WeaponSummary = "5人精锐 · 灰蓝布军装 · 厚背红绸大刀 · 盒子炮 · 胸挂手榴弹",
                     Faction = Faction.Nationalist,
                     Category = UnitCategory.Infantry,
                     Role = UnitRole.AssaultSquad,
                     SquadSize = 5,
-                    MaxHealth = 240f,
+                    MaxHealth = 250f,
                     MoveSpeed = 5.2f,
                     TurnSpeedDeg = 300f,
                     SightRange = 26f,
@@ -236,13 +251,13 @@ namespace W.Simulation
                 [IjaRifleSquad] = new UnitArchetype
                 {
                     Id = IjaRifleSquad,
-                    DisplayName = "日军步兵分队",
-                    WeaponSummary = "三八式步枪 · 大正十一式轻机枪",
+                    DisplayName = "日军濑谷步兵分队",
+                    WeaponSummary = "8人大编制 · 分队长指挥刀 · 1挺九六式轻机枪 · 6支长刺刀三八式",
                     Faction = Faction.ImperialJapan,
                     Category = UnitCategory.Infantry,
                     Role = UnitRole.RifleSquad,
-                    SquadSize = 5,
-                    MaxHealth = 215f,
+                    SquadSize = 8,
+                    MaxHealth = 265f,
                     MoveSpeed = 4.4f,
                     TurnSpeedDeg = 250f,
                     SightRange = 28f,
@@ -263,12 +278,12 @@ namespace W.Simulation
                 {
                     Id = IjaHeavyMg,
                     DisplayName = "九二式重机枪分队",
-                    WeaponSummary = "7.7mm 九二式重机枪（高密度压制）",
+                    WeaponSummary = "4人炮组 · 7.7mm 空冷散热片九二式重机枪（高密度压制）",
                     Faction = Faction.ImperialJapan,
                     Category = UnitCategory.SupportWeapon,
                     Role = UnitRole.HeavyMachineGun,
-                    SquadSize = 3,
-                    MaxHealth = 170f,
+                    SquadSize = 4,
+                    MaxHealth = 190f,
                     MoveSpeed = 3.0f,
                     TurnSpeedDeg = 170f,
                     SightRange = 30f,
@@ -289,7 +304,7 @@ namespace W.Simulation
                 {
                     Id = IjaKneeMortar,
                     DisplayName = "八九式掷弹筒小组",
-                    WeaponSummary = "50mm 八九式重掷弹筒（快速曲射清掩体）",
+                    WeaponSummary = "3人轻快游击组 · 50mm 轻便掷弹筒（快速曲射清掩体）",
                     Faction = Faction.ImperialJapan,
                     Category = UnitCategory.SupportWeapon,
                     Role = UnitRole.GrenadeDischarger,

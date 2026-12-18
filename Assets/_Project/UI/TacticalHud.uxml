@@ -90,7 +90,8 @@
                 <ui:Label text="台儿庄 1938" class="title-main" />
                 <ui:Label text="中国国民革命军守备连 vs 侵华日军濑谷支队" class="title-sub" />
                 <ui:Button name="StartBattleButton" text="进入战场  [ENTER]" class="primary-btn" />
-                <ui:Label text="WASD 移镜 · 滚轮缩放 · Q/E 旋转 · 左键框选 · 右键移动/集火 · G 投掷集束手榴弹反坦 · R 撤回运河补给站" class="title-hints" />
+                <ui:Button name="OpenTestArenaButton" text="进入双单位数值测试场" class="secondary-btn" />
+                <ui:Label text="WASD 移镜 · 滚轮缩放 · 中键/Alt+左键拖或 Z/C 调俯仰角 · Q/E 旋转 · 左键框选 · 右键移动/集火 · G 集束手榴弹 · R 撤回补给" class="title-hints" />
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -103,6 +104,7 @@
                 <ui:Slider name="SfxVolSlider" label="枪炮音效音量" low-value="0" high-value="1" value="0.80" class="slider-row" />
                 <ui:VisualElement class="modal-actions">
                     <ui:Button name="ResumeButton" text="继续战斗" class="primary-btn" />
+                    <ui:Button name="PauseTestArenaButton" text="单位数值测试场" class="secondary-btn" />
                     <ui:Button name="PauseRestartButton" text="重新开始" class="secondary-btn" />
                     <ui:Button name="PauseTitleButton" text="返回标题" class="secondary-btn" />
                 </ui:VisualElement>

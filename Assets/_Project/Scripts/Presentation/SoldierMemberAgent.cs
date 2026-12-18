@@ -85,8 +85,8 @@ namespace W.Presentation
             float h2 = Mathf.Abs(Mathf.Cos(seed * 39.346f + slotIndex * 11.135f));
             _personalSpeedMult = Mathf.Lerp(0.90f, 1.12f, h1);
             _reactionDelay = 0.04f + slotIndex * 0.055f + h2 * 0.08f;
-            _idleVariant = (slotIndex + (int)(h1 * 3f)) % 3;
-            _idleSwitchTimer = 2.0f + h2 * 4.0f;
+            _idleVariant = slotIndex % 2;
+            _idleSwitchTimer = 2.4f + h2 * 4.2f;
             _aimYawJitter = (h1 - 0.5f) * 18f;
 
             _animator = GetComponentInChildren<Animator>(true);
@@ -97,10 +97,10 @@ namespace W.Presentation
                 _animator.speed = Mathf.Lerp(0.92f, 1.09f, h2);
                 _animator.SetInteger(IdleVariantHash, _idleVariant);
 
-                // 立即按个性分流到不同初始战备/警戒/瞄准姿态并错开相位，彻底告别千篇一律木偶站姿！
+                // 仅在持枪战备/警戒姿态间分流并错开相位（避免放下右手导致步枪穿插腿部！）
                 if (_animator.runtimeAnimatorController != null)
                 {
-                    string initState = _idleVariant == 1 ? "GuardScan" : (_idleVariant == 2 ? "MilitaryReady" : "RifleAim");
+                    string initState = _idleVariant == 1 ? "GuardScan" : "RifleAim";
                     _animator.Play(initState, 0, h1);
                 }
                 if (stanceRole == SoldierStanceRole.HeavyGunnerKneel || stanceRole == SoldierStanceRole.KneelingCoverShooter)
@@ -241,7 +241,7 @@ namespace W.Presentation
                 }
                 else
                 {
-                    _idleVariant = (_idleVariant + 1) % 3;
+                    _idleVariant = (_idleVariant + 1) % 2;
                 }
                 if (_animator != null && _animator.runtimeAnimatorController != null)
                 {

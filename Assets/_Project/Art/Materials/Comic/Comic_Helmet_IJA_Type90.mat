@@ -113,7 +113,7 @@ Material:
     - _RimStrength: 0.32
     - _ScreenSpaceReflections: 1
     - _ScreenSpaceReflectionsContributeTransparent: 1
-    - _Smoothness: 0.3
+    - _Smoothness: 0.32
     - _SmoothnessTextureChannel: 0
     - _SpecStrength: 0.26
     - _SpecularHighlights: 1
@@ -124,8 +124,8 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 0.42, g: 0.39, b: 0.27, a: 1}
-    - _Color: {r: 0.41999996, g: 0.38999996, b: 0.26999995, a: 1}
+    - _BaseColor: {r: 0.45, g: 0.4, b: 0.28, a: 1}
+    - _Color: {r: 0.45, g: 0.39999998, b: 0.27999997, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _InkColor: {r: 0.10999996, g: 0.089999996, b: 0.07999996, a: 1}
     - _RimColor: {r: 1, g: 0.92, b: 0.76, a: 1}

@@ -74,26 +74,26 @@ namespace W.Editor
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             RenderSettings.skybox = skyboxMat;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.62f, 0.67f, 0.72f, 1f);
-            RenderSettings.ambientEquatorColor = new Color(0.66f, 0.61f, 0.52f, 1f);
-            RenderSettings.ambientGroundColor = new Color(0.32f, 0.29f, 0.25f, 1f);
+            RenderSettings.ambientSkyColor = new Color(0.76f, 0.74f, 0.70f, 1f);
+            RenderSettings.ambientEquatorColor = new Color(0.75f, 0.68f, 0.56f, 1f);
+            RenderSettings.ambientGroundColor = new Color(0.36f, 0.31f, 0.25f, 1f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = new Color(0.76f, 0.72f, 0.65f, 1f);
-            RenderSettings.fogStartDistance = 68f;
-            RenderSettings.fogEndDistance = 195f;
+            RenderSettings.fogColor = new Color(0.81f, 0.75f, 0.65f, 1f);
+            RenderSettings.fogStartDistance = 32f;
+            RenderSettings.fogEndDistance = 142f;
 
-            // 主光与参考图一致：36° 侧逆暖阳 + 清晰接地阴影
+            // 主光与参考图一致：24° 低角暖金阳光 + 清晰接地阴影
             var lightGo = new GameObject("Directional Light");
             var dirLight = lightGo.AddComponent<Light>();
             dirLight.type = LightType.Directional;
-            dirLight.color = new Color(1.0f, 0.94f, 0.84f, 1f);
-            dirLight.intensity = 2.05f;
+            dirLight.color = new Color(1.0f, 0.91f, 0.76f, 1f);
+            dirLight.intensity = 2.25f;
             dirLight.shadows = LightShadows.Soft;
-            dirLight.shadowStrength = 0.84f;
+            dirLight.shadowStrength = 0.86f;
             dirLight.shadowBias = 0.014f;
             dirLight.shadowNormalBias = 0.06f;
-            lightGo.transform.rotation = Quaternion.Euler(36f, 312f, 0f);
+            lightGo.transform.rotation = Quaternion.Euler(24f, 308f, 0f);
 
             var volProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(VolumeProfilePath);
             var volGo = new GameObject("Global Volume");
@@ -101,9 +101,10 @@ namespace W.Editor
             vol.isGlobal = true;
             vol.sharedProfile = volProfile;
 
-            // 场地地表与青石测试广场 + 5m 刻度标线
+            // 场地地表与无边界外延黄土 + 青石测试广场
             var mapRoot = new GameObject("UnitTestArenaMap").transform;
             var floor = CreateBox("ArenaGround", mapRoot, new Vector3(0f, -0.25f, 0f), new Vector3(110f, 0.5f, 90f), Vector3.zero, earthMat, keepCollider: true);
+            CreateBox("ArenaOuterPlain", mapRoot, new Vector3(0f, -0.28f, 0f), new Vector3(420f, 0.5f, 420f), Vector3.zero, earthMat, keepCollider: false);
 
             var plazaMatPath = $"{ComicMatDir}/Inst_ArenaPlaza.mat";
             var plazaMat = AssetDatabase.LoadAssetAtPath<Material>(plazaMatPath);

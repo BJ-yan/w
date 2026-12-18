@@ -115,7 +115,7 @@ Material:
     - _Glossiness: 24
     - _GlossyReflections: 0
     - _InkStrength: 0.36
-    - _Metallic: 0.78
+    - _Metallic: 0.8
     - _OcclusionStrength: 1
     - _Parallax: 0.005
     - _QueueOffset: 0
@@ -137,8 +137,8 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 0.46, g: 0.5, b: 0.54, a: 1}
-    - _Color: {r: 0.45999992, g: 0.5, b: 0.53999996, a: 1}
+    - _BaseColor: {r: 0.5, g: 0.54, b: 0.58, a: 1}
+    - _Color: {r: 0.5, g: 0.53999996, b: 0.58, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _InkColor: {r: 0.10999996, g: 0.089999996, b: 0.07999996, a: 1}
     - _RimColor: {r: 1, g: 0.92, b: 0.76, a: 1}

@@ -15,10 +15,10 @@ MonoBehaviour:
   active: 1
   temperature:
     m_OverrideState: 1
-    m_Value: 6
+    m_Value: 11
   tint:
     m_OverrideState: 1
-    m_Value: 1
+    m_Value: 2
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -95,13 +95,13 @@ MonoBehaviour:
     m_Value: 1
   threshold:
     m_OverrideState: 1
-    m_Value: 1.15
+    m_Value: 1.05
   intensity:
     m_OverrideState: 1
-    m_Value: 0.14
+    m_Value: 0.24
   scatter:
     m_OverrideState: 1
-    m_Value: 0.55
+    m_Value: 0.62
   clamp:
     m_OverrideState: 0
     m_Value: 65472
@@ -176,10 +176,10 @@ MonoBehaviour:
     m_Value: {x: 0.5, y: 0.5}
   intensity:
     m_OverrideState: 1
-    m_Value: 0.14
+    m_Value: 0.18
   smoothness:
     m_OverrideState: 1
-    m_Value: 0.45
+    m_Value: 0.48
   rounded:
     m_OverrideState: 0
     m_Value: 0

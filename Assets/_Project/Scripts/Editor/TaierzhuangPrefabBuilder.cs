@@ -243,11 +243,12 @@ namespace W.Editor
             model.transform.localRotation = Quaternion.identity;
             model.transform.localScale = Vector3.one * 0.92f; // 1.96m * 0.92 = 1.80m 真实军人体型！
 
+            // 1. 挂载 1938 写实蒙皮绑腿军裤与全新 4K UV 锁定军服材质，彻底关闭现代战术背包/棒球帽/防弹背心！
+            var putteesPantsMesh = AssetDatabase.LoadAssetAtPath<Mesh>(TaierzhuangHistoricalMeshAuthor.PutteesPantsMeshPath);
             bool wearsClothCap = role == SoldierRoleVisual.RocNorthwestDadao || role == SoldierRoleVisual.IjaOfficerKatana;
-            bool wearsBackpack = role == SoldierRoleVisual.RocCentralRifleman || role == SoldierRoleVisual.RocCentralLmg
-                              || role == SoldierRoleVisual.IjaRiflemanType38 || role == SoldierRoleVisual.IjaLmgType96;
+            bool isIjaRole = role == SoldierRoleVisual.IjaOfficerKatana || role == SoldierRoleVisual.IjaLmgType96 || role == SoldierRoleVisual.IjaRiflemanType38;
+            bool isRocDadao = role == SoldierRoleVisual.RocNorthwestDadao;
 
-            // 1. 精确筛选 1938 写实服装子网格（剔除现代防弹衣/战术手套/FPS浮空手臂！）并赋予 4K 法线/AO 重绘材质
             foreach (var smr in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
                 string n = smr.gameObject.name;
@@ -271,6 +272,7 @@ namespace W.Editor
                 else if (n == "SK_Military_Pants2")
                 {
                     smr.gameObject.SetActive(true);
+                    if (putteesPantsMesh != null) smr.sharedMesh = putteesPantsMesh;
                     smr.sharedMaterial = pantsMat;
                 }
                 else if (n == "SK_Military_Boots3")
@@ -278,19 +280,9 @@ namespace W.Editor
                     smr.gameObject.SetActive(true);
                     smr.sharedMaterial = bootsMat;
                 }
-                else if (n == "SK_Military_Backpack1")
-                {
-                    smr.gameObject.SetActive(wearsBackpack);
-                    if (wearsBackpack && packMat != null) smr.sharedMaterial = packMat;
-                }
-                else if (n == "SK_Military_Cap1")
-                {
-                    smr.gameObject.SetActive(wearsClothCap);
-                    if (wearsClothCap && clothCapMat != null) smr.sharedMaterial = clothCapMat;
-                }
                 else
                 {
-                    // 关闭现代防弹背心、战术手套、FPS专用手等非 1938 网格
+                    // 彻底隐藏现代 MOLLE 背包、棒球帽、防弹背心、战术手套、FPS 手臂
                     smr.gameObject.SetActive(false);
                 }
             }
@@ -304,11 +296,27 @@ namespace W.Editor
             }
 
             Transform head = animator != null ? animator.GetBoneTransform(HumanBodyBones.Head) : null;
+            Transform neck = animator != null ? animator.GetBoneTransform(HumanBodyBones.Neck) : null;
             Transform chest = animator != null ? animator.GetBoneTransform(HumanBodyBones.Chest) : null;
             Transform spine = animator != null ? animator.GetBoneTransform(HumanBodyBones.Spine) : null;
             Transform rightHand = animator != null ? animator.GetBoneTransform(HumanBodyBones.RightHand) : null;
 
-            // 1b. 添加脚底柔和接触阴影盘（彻底根除地面浮空视觉，贴合 3A 接地重量感！）
+            var solidTunicMat = isIjaRole ? LoadMat("Mat_1938_IJA_Tunic.mat")
+                : (isRocDadao ? LoadMat("Mat_1938_ROC_NW_Tunic.mat") : LoadMat("Mat_1938_ROC_Central_Tunic.mat"));
+            var collarRedMat = LoadMat("Mat_1938_CollarRed.mat");
+            var russetLeather = LoadMat("Mat_1938_LeatherRusset.mat");
+            var riceRollMat = LoadMat("Mat_1938_RiceRoll.mat");
+            var blanketRollMat = LoadMat("Mat_1938_BlanketRoll.mat");
+            var scabbardMat = LoadMat("Mat_1938_DadaoScabbard.mat");
+            var aluminumMat = LoadMat("Mat_1938_Aluminum.mat");
+            var messTinMat = LoadMat("Mat_1938_MessTinBlack.mat");
+            var rocCapEmblemMat = LoadMat("Comic_Cap_ROC_Northwest.mat");
+            var ijaCapMat = LoadMat("Comic_Cap_IJA_Officer.mat");
+            var cowhideMat = LoadMat("Comic_Backpack_IJA.mat");
+            var rocCanvasPackMat = LoadMat("Comic_Backpack_ROC.mat");
+            var beltLeather = isIjaRole && russetLeather != null ? russetLeather : darkLeatherMat;
+
+            // 1b. 添加脚底柔和接触阴影盘
             var shadowDisc = GameObject.CreatePrimitive(PrimitiveType.Quad);
             shadowDisc.name = "ContactShadow";
             Object.DestroyImmediate(shadowDisc.GetComponent<Collider>());
@@ -321,7 +329,7 @@ namespace W.Editor
             shadowMr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             shadowMr.receiveShadows = false;
 
-            // 2. 通过精确逆骨骼旋转对齐节点，挂载 1938 钢盔 / 日军垂布（精确抬高至眉弓上方，绝不遮眼也不漏头顶！）
+            // 2. 毫米级精准史料头盔与布帽（严格对齐审定设定原图：贴合眉弓耳颈、零蘑菇头！）
             if (head != null)
             {
                 var headAlign = new GameObject("HeadAlign").transform;
@@ -331,47 +339,123 @@ namespace W.Editor
 
                 if (!wearsClothCap)
                 {
-                    bool isIja = role == SoldierRoleVisual.IjaLmgType96 || role == SoldierRoleVisual.IjaRiflemanType38;
-                    string helmetPath = isIja ? TaierzhuangHistoricalMeshAuthor.IjaType90HelmetMeshPath : TaierzhuangHistoricalMeshAuthor.RocM35HelmetMeshPath;
-                    var helmetGo = AttachMesh(headAlign, isIja ? "IJA_Type90_Helmet" : "ROC_M35_Helmet", helmetPath, steelHelmetMat);
+                    bool isIjaHelmet = role == SoldierRoleVisual.IjaLmgType96 || role == SoldierRoleVisual.IjaRiflemanType38;
+                    string helmetPath = isIjaHelmet ? TaierzhuangHistoricalMeshAuthor.IjaType90HelmetMeshPath : TaierzhuangHistoricalMeshAuthor.RocM35HelmetMeshPath;
+                    var helmetGo = AttachMesh(headAlign, isIjaHelmet ? "IJA_Type90_Helmet" : "ROC_M35_Helmet", helmetPath, steelHelmetMat);
                     if (helmetGo != null)
                     {
-                        helmetGo.transform.localPosition = new Vector3(0f, 0.095f, 0.022f);
-                        helmetGo.transform.localScale = new Vector3(0.98f, 1.04f, 1.00f);
+                        helmetGo.transform.localPosition = isIjaHelmet ? new Vector3(0f, -0.012f, 0.006f) : new Vector3(0f, -0.020f, 0.008f);
+                        helmetGo.transform.localScale = isIjaHelmet ? new Vector3(1.02f, 1.04f, 1.02f) : new Vector3(1.04f, 1.08f, 1.04f);
                     }
-                    if (isIja)
+                    if (isIjaHelmet)
                     {
+                        // 日军九〇式正面五芒铜星 + 自然垂坠四片布质防暑垂布
+                        CreatePropPart(PrimitiveType.Cube, "IJA_HelmetStar", headAlign, new Vector3(0f, 0.184f, 0.125f), new Vector3(0.020f, 0.020f, 0.008f), new Vector3(-16f, 0f, 45f), brassMat);
                         var flaps = AttachMesh(headAlign, "IJA_NeckFlaps", TaierzhuangHistoricalMeshAuthor.IjaNeckFlapsMeshPath, neckFlapMat);
                         if (flaps != null)
                         {
-                            flaps.transform.localPosition = new Vector3(0f, 0.092f, 0.020f);
-                            flaps.transform.localScale = new Vector3(0.98f, 1.02f, 0.98f);
+                            flaps.transform.localPosition = new Vector3(0f, -0.010f, 0.005f);
+                            flaps.transform.localScale = new Vector3(1.02f, 1.00f, 1.02f);
                         }
+                    }
+                }
+                else if (isRocDadao)
+                {
+                    // 西北军第31师 M1935 粗布野战军帽（带青天白日帽徽与短鸭舌帽檐）
+                    var capGo = AttachMesh(headAlign, "ROC_M1935_ClothCap", TaierzhuangHistoricalMeshAuthor.RocClothCapMeshPath, rocCapEmblemMat != null ? rocCapEmblemMat : clothCapMat);
+                    if (capGo != null)
+                    {
+                        capGo.transform.localPosition = new Vector3(0f, -0.008f, 0.006f);
+                        capGo.transform.localScale = new Vector3(1.02f, 0.96f, 1.02f);
                     }
                 }
                 else if (role == SoldierRoleVisual.IjaOfficerKatana)
                 {
+                    var offCap = AttachMesh(headAlign, "IJA_Officer_Cap", TaierzhuangHistoricalMeshAuthor.IjaOfficerCapMeshPath, ijaCapMat != null ? ijaCapMat : clothCapMat);
+                    if (offCap != null)
+                    {
+                        offCap.transform.localPosition = new Vector3(0f, 0.016f, 0.006f);
+                        offCap.transform.localScale = new Vector3(0.95f, 0.88f, 0.95f);
+                    }
                     var flaps = AttachMesh(headAlign, "IJA_Officer_NeckFlaps", TaierzhuangHistoricalMeshAuthor.IjaNeckFlapsMeshPath, neckFlapMat);
                     if (flaps != null)
                     {
-                        flaps.transform.localPosition = new Vector3(0f, 0.090f, 0.018f);
-                        flaps.transform.localScale = new Vector3(0.96f, 1.00f, 0.96f);
+                        flaps.transform.localPosition = new Vector3(0f, -0.010f, 0.005f);
+                        flaps.transform.localScale = new Vector3(1.00f, 0.98f, 1.00f);
                     }
                 }
             }
 
-            // 3. 挂载 1938 史料武装皮带、弹药盒、水壶与西北军抗战大刀（拉满二战单兵装备细节！）
+            // 2b. 1938 中山装/昭五式贴颈立领（闭合领口，直接露出 4K UV 精准手绘红领章，零重影！）
+            if (neck != null && solidTunicMat != null)
+            {
+                var neckAlign = new GameObject("NeckAlign").transform;
+                neckAlign.SetParent(neck, false);
+                neckAlign.localPosition = new Vector3(0f, -0.010f, 0f);
+                neckAlign.localRotation = Quaternion.Inverse(neck.rotation);
+                AttachMesh(neckAlign, "MilitaryStandCollar", TaierzhuangHistoricalMeshAuthor.StandCollarMeshPath, solidTunicMat);
+            }
+
+            // 3. 挂载 1938 中山装/昭五式自然下垂衣摆 + 下摆双风琴大口袋 + 严格对应史料的腰部装具！
             if (spine != null)
             {
                 var waistAlign = new GameObject("WaistAlign").transform;
                 waistAlign.SetParent(spine, false);
                 waistAlign.localPosition = Vector3.zero;
                 waistAlign.localRotation = Quaternion.Inverse(spine.rotation);
-                CreatePropPart(PrimitiveType.Cylinder, "LeatherBelt", waistAlign, new Vector3(0f, -0.02f, 0.01f), new Vector3(0.39f, 0.032f, 0.30f), Vector3.zero, darkLeatherMat);
-                CreatePropPart(PrimitiveType.Cube, "BeltBuckle", waistAlign, new Vector3(0f, -0.02f, 0.162f), new Vector3(0.062f, 0.052f, 0.022f), Vector3.zero, brassMat);
-                CreatePropPart(PrimitiveType.Cube, "AmmoPouchL", waistAlign, new Vector3(-0.115f, -0.02f, 0.165f), new Vector3(0.115f, 0.095f, 0.055f), new Vector3(0f, -18f, 0f), darkLeatherMat);
-                CreatePropPart(PrimitiveType.Cube, "AmmoPouchR", waistAlign, new Vector3(0.115f, -0.02f, 0.165f), new Vector3(0.115f, 0.095f, 0.055f), new Vector3(0f, 18f, 0f), darkLeatherMat);
-                CreatePropPart(PrimitiveType.Sphere, "FieldCanteen", waistAlign, new Vector3(0.165f, -0.08f, -0.115f), new Vector3(0.105f, 0.135f, 0.075f), Vector3.zero, packMat != null ? packMat : darkLeatherMat);
+
+                if (solidTunicMat != null)
+                {
+                    AttachMesh(waistAlign, "TunicSkirt1938", TaierzhuangHistoricalMeshAuthor.TunicSkirtMeshPath, solidTunicMat);
+                    // 左右下摆大风琴军服口袋（匹配审定设定稿 01/02/03 的四口袋中山装轮廓！）
+                    CreatePropPart(PrimitiveType.Cube, "LowerPocketL", waistAlign, new Vector3(-0.115f, -0.115f, 0.148f), new Vector3(0.115f, 0.120f, 0.024f), new Vector3(-6f, -18f, 0f), solidTunicMat);
+                    CreatePropPart(PrimitiveType.Cube, "LowerPocketR", waistAlign, new Vector3(0.115f, -0.115f, 0.148f), new Vector3(0.115f, 0.120f, 0.024f), new Vector3(-6f, 18f, 0f), solidTunicMat);
+                }
+
+                CreatePropPart(PrimitiveType.Cylinder, "LeatherBelt", waistAlign, new Vector3(0f, -0.005f, 0.008f), new Vector3(0.39f, 0.028f, 0.295f), Vector3.zero, beltLeather);
+                CreatePropPart(PrimitiveType.Cube, "BeltBuckle", waistAlign, new Vector3(0f, -0.005f, 0.158f), new Vector3(0.056f, 0.046f, 0.020f), Vector3.zero, brassMat);
+
+                if (isRocDadao)
+                {
+                    // 严格对齐 02_ROC_Northwest_Dadao_1938.jpg：腰带插挂 4 枚木柄手榴弹 + 右胯毛瑟驳壳枪皮套 + 左胯圆水壶！
+                    float[] gXs = { -0.132f, -0.078f, 0.078f, 0.132f };
+                    for (int g = 0; g < gXs.Length; g++)
+                    {
+                        var gr = new GameObject($"WaistGrenade_{g + 1}");
+                        gr.transform.SetParent(waistAlign, false);
+                        gr.transform.localPosition = new Vector3(gXs[g], -0.025f, 0.168f);
+                        gr.transform.localEulerAngles = new Vector3(-6f, g < 2 ? -14f : 14f, (g < 2 ? -4f : 4f));
+                        CreatePropPart(PrimitiveType.Cylinder, "Head", gr.transform, new Vector3(0f, 0.068f, 0f), new Vector3(0.048f, 0.042f, 0.048f), Vector3.zero, gunMetalMat);
+                        CreatePropPart(PrimitiveType.Cylinder, "Handle", gr.transform, new Vector3(0f, -0.052f, 0f), new Vector3(0.023f, 0.092f, 0.023f), Vector3.zero, grenadeWoodMat);
+                    }
+                    // 右胯毛瑟 C96 驳壳枪木盒/皮套 + 左胯水壶
+                    CreatePropPart(PrimitiveType.Cube, "C96_Holster", waistAlign, new Vector3(0.205f, -0.075f, 0.02f), new Vector3(0.055f, 0.21f, 0.105f), new Vector3(4f, 0f, -8f), beltLeather);
+                    CreatePropPart(PrimitiveType.Sphere, "FieldCanteen", waistAlign, new Vector3(-0.195f, -0.075f, -0.045f), new Vector3(0.095f, 0.135f, 0.105f), Vector3.zero, rocCanvasPackMat != null ? rocCanvasPackMat : beltLeather);
+                }
+                else if (isIjaRole)
+                {
+                    // 严格对齐 03_IJA_Seya_Rifleman_1938.jpg：前二后一红棕牛皮三十式弹药盒 + 左胯长刺刀鞘 + 右后水壶 + 左后杂囊！
+                    CreatePropPart(PrimitiveType.Cube, "Type30PouchL", waistAlign, new Vector3(-0.105f, -0.005f, 0.162f), new Vector3(0.100f, 0.085f, 0.054f), new Vector3(0f, -15f, 0f), beltLeather);
+                    CreatePropPart(PrimitiveType.Cube, "Type30PouchR", waistAlign, new Vector3(0.105f, -0.005f, 0.162f), new Vector3(0.100f, 0.085f, 0.054f), new Vector3(0f, 15f, 0f), beltLeather);
+                    CreatePropPart(PrimitiveType.Cube, "RearReserveBox", waistAlign, new Vector3(0f, -0.008f, -0.168f), new Vector3(0.120f, 0.078f, 0.062f), Vector3.zero, beltLeather);
+                    CreatePropPart(PrimitiveType.Cylinder, "Type30BayonetScabbard", waistAlign, new Vector3(-0.195f, -0.22f, -0.03f), new Vector3(0.022f, 0.24f, 0.034f), new Vector3(8f, 0f, -6f), gunMetalMat);
+                    CreatePropPart(PrimitiveType.Cube, "IjaHaversack", waistAlign, new Vector3(-0.155f, -0.085f, -0.135f), new Vector3(0.145f, 0.140f, 0.075f), new Vector3(0f, -24f, 0f), blanketRollMat != null ? blanketRollMat : beltLeather);
+                    CreatePropPart(PrimitiveType.Sphere, "IjaCanteen", waistAlign, new Vector3(0.165f, -0.075f, -0.105f), new Vector3(0.095f, 0.135f, 0.078f), Vector3.zero, aluminumMat != null ? aluminumMat : gunMetalMat);
+                }
+                else
+                {
+                    // 严格对齐 01_ROC_Central_Rifleman_1938.jpg：双侧德式三联皮质子弹盒 + 左胯铝水壶！
+                    for (int s = -1; s <= 1; s += 2)
+                    {
+                        for (int c = -1; c <= 1; c++)
+                        {
+                            CreatePropPart(PrimitiveType.Cube, $"MauserCell_{s}_{c}", waistAlign,
+                                new Vector3(s * 0.115f + c * 0.036f, -0.006f, 0.162f - Mathf.Abs(c) * 0.005f),
+                                new Vector3(0.032f, 0.088f, 0.048f), new Vector3(0f, s * 16f, 0f), beltLeather);
+                        }
+                    }
+                    CreatePropPart(PrimitiveType.Sphere, "RocAluminumCanteen", waistAlign, new Vector3(-0.195f, -0.075f, -0.02f), new Vector3(0.085f, 0.145f, 0.095f), Vector3.zero, aluminumMat != null ? aluminumMat : gunMetalMat);
+                }
             }
 
             if (chest != null)
@@ -381,41 +465,61 @@ namespace W.Editor
                 chestAlign.localPosition = Vector3.zero;
                 chestAlign.localRotation = Quaternion.Inverse(chest.rotation);
 
-                if (role == SoldierRoleVisual.RocNorthwestDadao)
+                if (isRocDadao)
                 {
-                    for (int g = -1; g <= 1; g++)
-                    {
-                        var gr = new GameObject($"ChestGrenade_{g}");
-                        gr.transform.SetParent(chestAlign, false);
-                        gr.transform.localPosition = new Vector3(g * 0.068f, 0.04f, 0.175f);
-                        gr.transform.localEulerAngles = new Vector3(-6f, 0f, g * 12f);
-                        CreatePropPart(PrimitiveType.Cylinder, "Head", gr.transform, new Vector3(0f, 0.065f, 0f), new Vector3(0.052f, 0.040f, 0.052f), Vector3.zero, gunMetalMat);
-                        CreatePropPart(PrimitiveType.Cylinder, "Handle", gr.transform, new Vector3(0f, -0.045f, 0f), new Vector3(0.024f, 0.082f, 0.024f), Vector3.zero, grenadeWoodMat);
-                    }
+                    // 严格对齐 02_ROC_Northwest_Dadao_1938.jpg：斜挎白粗布米袋 + 背后皮鞘抗战大刀（S护手+缠布柄+铁环+红绸！）
+                    AttachMesh(chestAlign, "NorthwestRiceRoll", TaierzhuangHistoricalMeshAuthor.RiceRollMeshPath, riceRollMat != null ? riceRollMat : blanketRollMat);
 
-                    var dadao = new GameObject("BackDadaoSword");
+                    var dadao = new GameObject("BackDadaoInScabbard");
                     dadao.transform.SetParent(chestAlign, false);
-                    dadao.transform.localPosition = new Vector3(-0.02f, 0.04f, -0.175f);
-                    dadao.transform.localRotation = Quaternion.Euler(8f, 88f, -36f);
-                    var bladeGo = AttachMesh(dadao.transform, "CurvedDadaoBlade", TaierzhuangHistoricalMeshAuthor.DadaoBladeMeshPath, bladeSteelMat);
-                    if (bladeGo != null) bladeGo.transform.localPosition = new Vector3(0f, -0.14f, 0f);
-                    CreatePropPart(PrimitiveType.Cube, "Guard", dadao.transform, new Vector3(0f, -0.145f, 0.02f), new Vector3(0.046f, 0.020f, 0.105f), Vector3.zero, gunMetalMat);
-                    CreatePropPart(PrimitiveType.Cylinder, "Hilt", dadao.transform, new Vector3(0f, -0.265f, 0.012f), new Vector3(0.032f, 0.12f, 0.042f), Vector3.zero, rifleWoodMat);
-                    CreatePropPart(PrimitiveType.Cylinder, "Ring", dadao.transform, new Vector3(0f, -0.395f, 0.012f), new Vector3(0.050f, 0.014f, 0.050f), new Vector3(0f, 0f, 90f), gunMetalMat);
-                    CreatePropPart(PrimitiveType.Cube, "RedSilkA", dadao.transform, new Vector3(-0.042f, -0.44f, 0.020f), new Vector3(0.048f, 0.28f, 0.014f), new Vector3(12f, 0f, 18f), redTasselMat);
-                    CreatePropPart(PrimitiveType.Cube, "RedSilkB", dadao.transform, new Vector3(-0.055f, -0.41f, -0.010f), new Vector3(0.040f, 0.22f, 0.012f), new Vector3(-14f, 0f, 28f), redTasselMat);
+                    dadao.transform.localPosition = new Vector3(0.02f, -0.02f, -0.185f);
+                    dadao.transform.localRotation = Quaternion.Euler(4f, 180f, -34f);
+                    // 皮革刀鞘（斜向下收至左腰外缘）+ 铁鞘尾
+                    CreatePropPart(PrimitiveType.Cube, "LeatherScabbard", dadao.transform, new Vector3(0f, -0.22f, 0f), new Vector3(0.095f, 0.64f, 0.028f), new Vector3(0f, 0f, 4f), scabbardMat != null ? scabbardMat : darkLeatherMat);
+                    CreatePropPart(PrimitiveType.Cube, "ScabbardChape", dadao.transform, new Vector3(-0.025f, -0.52f, 0f), new Vector3(0.078f, 0.10f, 0.030f), new Vector3(0f, 0f, 8f), gunMetalMat);
+                    // 露于右肩上方的真实 S 型铁护手、缠布刀柄、大铁环与暗红飘绸！
+                    CreatePropPart(PrimitiveType.Cube, "IronSGuard", dadao.transform, new Vector3(0.015f, 0.11f, 0f), new Vector3(0.135f, 0.022f, 0.042f), Vector3.zero, gunMetalMat);
+                    CreatePropPart(PrimitiveType.Cylinder, "CordWrappedHilt", dadao.transform, new Vector3(0.022f, 0.23f, 0f), new Vector3(0.036f, 0.125f, 0.028f), Vector3.zero, rifleWoodMat);
+                    CreatePropPart(PrimitiveType.Cylinder, "IronRingPommel", dadao.transform, new Vector3(0.028f, 0.375f, 0f), new Vector3(0.068f, 0.014f, 0.068f), new Vector3(90f, 0f, 0f), gunMetalMat);
+                    CreatePropPart(PrimitiveType.Cube, "RedSilkStripA", dadao.transform, new Vector3(0.065f, 0.27f, 0.010f), new Vector3(0.036f, 0.22f, 0.010f), new Vector3(8f, 0f, -14f), redTasselMat);
+                    CreatePropPart(PrimitiveType.Cube, "RedSilkStripB", dadao.transform, new Vector3(0.082f, 0.29f, -0.010f), new Vector3(0.030f, 0.18f, 0.010f), new Vector3(-8f, 0f, -22f), redTasselMat);
                 }
-                else if (role == SoldierRoleVisual.RocCentralOfficer)
+                else if (isIjaRole)
                 {
-                    CreatePropPart(PrimitiveType.Cube, "SamBrowneStrap", chestAlign, new Vector3(0f, 0.04f, 0.155f), new Vector3(0.036f, 0.44f, 0.014f), new Vector3(0f, 0f, 32f), darkLeatherMat);
-                    CreatePropPart(PrimitiveType.Cylinder, "BinocularL", chestAlign, new Vector3(-0.032f, 0.08f, 0.178f), new Vector3(0.040f, 0.058f, 0.040f), new Vector3(82f, 0f, 0f), gunMetalMat);
-                    CreatePropPart(PrimitiveType.Cylinder, "BinocularR", chestAlign, new Vector3(0.032f, 0.08f, 0.178f), new Vector3(0.040f, 0.058f, 0.040f), new Vector3(82f, 0f, 0f), gunMetalMat);
+                    // 严格对齐 03_IJA_Seya_Rifleman_1938.jpg：交叉红棕皮背带 + 昭五式牛毛方形背囊 + 马蹄形毛毯卷 + 黑色铝饭盒！
+                    CreatePropPart(PrimitiveType.Cube, "IjaStrapL", chestAlign, new Vector3(-0.085f, 0.03f, 0.148f), new Vector3(0.030f, 0.36f, 0.012f), new Vector3(4f, 0f, -6f), beltLeather);
+                    CreatePropPart(PrimitiveType.Cube, "IjaStrapR", chestAlign, new Vector3(0.085f, 0.03f, 0.148f), new Vector3(0.030f, 0.36f, 0.012f), new Vector3(4f, 0f, 6f), beltLeather);
+                    CreatePropPart(PrimitiveType.Cube, "IjaCrossStrap", chestAlign, new Vector3(0f, 0.02f, 0.152f), new Vector3(0.028f, 0.42f, 0.012f), new Vector3(0f, 0f, 36f), beltLeather);
+                    if (role != SoldierRoleVisual.IjaOfficerKatana)
+                    {
+                        CreatePropPart(PrimitiveType.Cube, "Showa5CowhidePack", chestAlign, new Vector3(0f, 0.02f, -0.205f), new Vector3(0.28f, 0.30f, 0.115f), Vector3.zero, cowhideMat != null ? cowhideMat : beltLeather);
+                        CreatePropPart(PrimitiveType.Capsule, "GreatcoatRollTop", chestAlign, new Vector3(0f, 0.195f, -0.205f), new Vector3(0.082f, 0.175f, 0.082f), new Vector3(0f, 0f, 90f), blanketRollMat);
+                        CreatePropPart(PrimitiveType.Capsule, "GreatcoatRollL", chestAlign, new Vector3(-0.155f, 0.02f, -0.205f), new Vector3(0.078f, 0.155f, 0.078f), Vector3.zero, blanketRollMat);
+                        CreatePropPart(PrimitiveType.Capsule, "GreatcoatRollR", chestAlign, new Vector3(0.155f, 0.02f, -0.205f), new Vector3(0.078f, 0.155f, 0.078f), Vector3.zero, blanketRollMat);
+                        CreatePropPart(PrimitiveType.Cylinder, "BlackKidneyMessTin", chestAlign, new Vector3(0f, -0.01f, -0.275f), new Vector3(0.145f, 0.072f, 0.092f), Vector3.zero, messTinMat != null ? messTinMat : gunMetalMat);
+                    }
+                    else
+                    {
+                        CreatePropPart(PrimitiveType.Cube, "OfficerMapCase", chestAlign, new Vector3(-0.17f, -0.12f, 0.02f), new Vector3(0.052f, 0.21f, 0.15f), Vector3.zero, beltLeather);
+                    }
                 }
                 else
                 {
-                    // 普通士兵 Y/X 型武装皮带背带（呼应参考图士兵胸背武装带！）
-                    CreatePropPart(PrimitiveType.Cube, "WebStrapL", chestAlign, new Vector3(-0.095f, 0.04f, 0.158f), new Vector3(0.034f, 0.36f, 0.014f), new Vector3(4f, 0f, -4f), darkLeatherMat);
-                    CreatePropPart(PrimitiveType.Cube, "WebStrapR", chestAlign, new Vector3(0.095f, 0.04f, 0.158f), new Vector3(0.034f, 0.36f, 0.014f), new Vector3(4f, 0f, 4f), darkLeatherMat);
+                    // 严格对齐 01_ROC_Central_Rifleman_1938.jpg：斜挎草绿棉米袋 + 1938 帆布方形背囊 + 顶卷毛毯 + 棕皮 Y 背带！
+                    CreatePropPart(PrimitiveType.Cube, "RocStrapL", chestAlign, new Vector3(-0.088f, 0.03f, 0.148f), new Vector3(0.032f, 0.36f, 0.012f), new Vector3(4f, 0f, -5f), beltLeather);
+                    CreatePropPart(PrimitiveType.Cube, "RocStrapR", chestAlign, new Vector3(0.088f, 0.03f, 0.148f), new Vector3(0.032f, 0.36f, 0.012f), new Vector3(4f, 0f, 5f), beltLeather);
+                    if (role == SoldierRoleVisual.RocCentralOfficer)
+                    {
+                        CreatePropPart(PrimitiveType.Cube, "SamBrowneStrap", chestAlign, new Vector3(0f, 0.04f, 0.154f), new Vector3(0.034f, 0.44f, 0.012f), new Vector3(0f, 0f, 34f), beltLeather);
+                        CreatePropPart(PrimitiveType.Cylinder, "BinocularL", chestAlign, new Vector3(-0.030f, 0.06f, 0.174f), new Vector3(0.038f, 0.056f, 0.038f), new Vector3(82f, 0f, 0f), gunMetalMat);
+                        CreatePropPart(PrimitiveType.Cylinder, "BinocularR", chestAlign, new Vector3(0.030f, 0.06f, 0.174f), new Vector3(0.038f, 0.056f, 0.038f), new Vector3(82f, 0f, 0f), gunMetalMat);
+                    }
+                    else
+                    {
+                        AttachMesh(chestAlign, "CentralArmyRiceRoll", TaierzhuangHistoricalMeshAuthor.RiceRollMeshPath, blanketRollMat);
+                        CreatePropPart(PrimitiveType.Cube, "Roc1938CanvasPack", chestAlign, new Vector3(0f, 0.02f, -0.200f), new Vector3(0.27f, 0.29f, 0.120f), Vector3.zero, rocCanvasPackMat != null ? rocCanvasPackMat : blanketRollMat);
+                        CreatePropPart(PrimitiveType.Capsule, "RocTopBlanketRoll", chestAlign, new Vector3(0f, 0.195f, -0.195f), new Vector3(0.088f, 0.185f, 0.088f), new Vector3(0f, 0f, 90f), blanketRollMat);
+                    }
                 }
             }
 
@@ -494,7 +598,7 @@ namespace W.Editor
 
         private static GameObject BuildRealisticType95TankPrefab(Material camoMat, Material gunMetalMat, Material trackMat, Material redMarkMat)
         {
-            // 采用真实 8,762 面铆接写实二战战车网格（真实履带、摇臂负重轮、铆接装甲、炮塔舱盖）+ 1938 日军哑光三色迷彩！
+            // 保留 8,762 面真实铆接钢底盘与摇臂负重轮履带，顶部换装精准 1938 日军九五式轻战车圆锥炮塔、37mm炮、后置自卫机枪与右翼装甲消音器！
             var srcTank = AssetDatabase.LoadAssetAtPath<GameObject>(TankPrefabPath);
             if (srcTank == null) return null;
 
@@ -507,41 +611,50 @@ namespace W.Editor
             inst.name = "TankHullRoot";
             inst.transform.localPosition = Vector3.zero;
             inst.transform.localRotation = Quaternion.identity;
-            inst.transform.localScale = new Vector3(0.92f, 0.90f, 0.88f);
+            inst.transform.localScale = new Vector3(0.88f, 0.84f, 0.86f);
 
-            Transform turret = null;
-            Transform gun = null;
             foreach (var r in inst.GetComponentsInChildren<Renderer>(true))
             {
                 string n = r.gameObject.name;
-                if (n.Contains("Turret")) turret = r.transform;
-                if (n.Contains("_Gun")) gun = r.transform;
+                // 隐藏意大利炮塔与主炮，换装纯正 1938 日军九五式 Ha-Go 圆锥炮塔与 37mm 战车炮！
+                if (n.Contains("Turret") || n.Contains("_Gun"))
+                {
+                    r.gameObject.SetActive(false);
+                    continue;
+                }
 
                 bool isTrack = n.Contains("Track");
-                bool isWheelOrGun = n.Contains("Wheel") || n.Contains("Sprocket") || n.Contains("Roller") || n.Contains("Idler") || n.Contains("_Gun");
+                bool isWheel = n.Contains("Wheel") || n.Contains("Sprocket") || n.Contains("Roller") || n.Contains("Idler");
                 if (isTrack && trackMat != null) r.sharedMaterial = trackMat;
-                else if (isWheelOrGun && gunMetalMat != null) r.sharedMaterial = gunMetalMat;
+                else if (isWheel && gunMetalMat != null) r.sharedMaterial = gunMetalMat;
                 else if (camoMat != null) r.sharedMaterial = camoMat;
             }
 
-            if (turret != null && redMarkMat != null)
+            // 九五式标志性右侧翼子板装甲穿孔排气消音器
+            var exhaustMat = LoadMat("Mat_1938_LeatherDark.mat") ?? gunMetalMat;
+            CreatePropPart(PrimitiveType.Cylinder, "Type95_RightMuffler", root.transform, new Vector3(0.96f, 1.06f, -0.78f), new Vector3(0.22f, 0.56f, 0.22f), new Vector3(90f, 0f, 0f), exhaustMat);
+
+            // 1938 九五式轻战车圆锥单人炮塔（紧贴车体座圈、左偏）+ 车长指挥塔 + 37mm 九四式战车炮 + 右后球形自卫机枪！
+            var turret = new GameObject("Turret_Type95_HaGo").transform;
+            turret.SetParent(root.transform, false);
+            turret.localPosition = new Vector3(-0.06f, 1.34f, 0.16f);
+            AttachMesh(turret, "ConicalTurretHull", TaierzhuangHistoricalMeshAuthor.Type95TurretMeshPath, camoMat);
+            CreatePropPart(PrimitiveType.Cube, "GunMantlet", turret, new Vector3(0f, 0.34f, 0.58f), new Vector3(0.36f, 0.28f, 0.26f), Vector3.zero, camoMat);
+            CreatePropPart(PrimitiveType.Cylinder, "RecoilSleeve", turret, new Vector3(0f, 0.35f, 0.80f), new Vector3(0.14f, 0.22f, 0.14f), new Vector3(90f, 0f, 0f), camoMat);
+            CreatePropPart(PrimitiveType.Cylinder, "Type94_37mmGun", turret, new Vector3(0f, 0.35f, 1.28f), new Vector3(0.082f, 0.66f, 0.082f), new Vector3(90f, 0f, 0f), gunMetalMat);
+            CreatePropPart(PrimitiveType.Sphere, "RearTurretMgBall", turret, new Vector3(0.38f, 0.34f, -0.44f), new Vector3(0.24f, 0.22f, 0.24f), Vector3.zero, camoMat);
+            CreatePropPart(PrimitiveType.Cylinder, "RearTurretMgBarrel", turret, new Vector3(0.56f, 0.34f, -0.64f), new Vector3(0.042f, 0.22f, 0.042f), new Vector3(90f, 138f, 0f), gunMetalMat);
+            CreatePropPart(PrimitiveType.Cylinder, "CommanderCupola", turret, new Vector3(0f, 0.72f, -0.04f), new Vector3(0.46f, 0.10f, 0.46f), Vector3.zero, camoMat);
+            CreatePropPart(PrimitiveType.Cylinder, "CupolaHatch", turret, new Vector3(0f, 0.82f, -0.04f), new Vector3(0.42f, 0.03f, 0.42f), Vector3.zero, gunMetalMat);
+            if (redMarkMat != null)
             {
-                CreatePropPart(PrimitiveType.Cube, "IjaRedStripe", turret, new Vector3(0f, 0.36f, -0.22f), new Vector3(0.76f, 0.04f, 0.22f), Vector3.zero, redMarkMat);
+                CreatePropPart(PrimitiveType.Cube, "UnitEmblemR", turret, new Vector3(0.53f, 0.34f, 0.12f), new Vector3(0.02f, 0.14f, 0.20f), new Vector3(0f, 0f, -12f), redMarkMat);
+                CreatePropPart(PrimitiveType.Cube, "UnitEmblemL", turret, new Vector3(-0.53f, 0.34f, 0.12f), new Vector3(0.02f, 0.14f, 0.20f), new Vector3(0f, 0f, 12f), redMarkMat);
             }
 
             var muzzle = new GameObject("Muzzle");
-            muzzle.transform.SetParent(turret != null ? turret : root.transform, false);
-            if (gun != null && turret != null)
-            {
-                var gr = gun.GetComponent<Renderer>();
-                muzzle.transform.position = gr != null
-                    ? new Vector3(gr.bounds.center.x, gr.bounds.center.y, gr.bounds.max.z + 0.08f)
-                    : new Vector3(0f, 1.68f, 2.08f);
-            }
-            else
-            {
-                muzzle.transform.localPosition = new Vector3(0f, 1.68f, 2.15f);
-            }
+            muzzle.transform.SetParent(turret, false);
+            muzzle.transform.localPosition = new Vector3(0f, 0.35f, 1.98f);
 
             string outPath = $"{VehiclePrefabDir}/Prefab_Tank_IJA_Type95.prefab";
             if (AssetDatabase.LoadAssetAtPath<GameObject>(outPath) != null) AssetDatabase.DeleteAsset(outPath);

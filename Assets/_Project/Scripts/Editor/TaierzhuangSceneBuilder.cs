@@ -104,30 +104,30 @@ namespace W.Editor
             if (pcIdx < 0) pcIdx = qualityNames.Length - 1;
             QualitySettings.SetQualityLevel(pcIdx, true);
 
-            // 3. 创建新场景并配置对齐参考图的《英雄连3》暖阳战尘厚重油画氛围
+            // 3. 创建新场景并配置严格对齐《英雄连3》参考图的低角暖金日光、强暖尘大气雾与无边界战火硝烟
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             RenderSettings.skybox = skyboxMat;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.62f, 0.67f, 0.72f, 1f);
-            RenderSettings.ambientEquatorColor = new Color(0.66f, 0.61f, 0.52f, 1f);
-            RenderSettings.ambientGroundColor = new Color(0.32f, 0.29f, 0.25f, 1f);
+            RenderSettings.ambientSkyColor = new Color(0.76f, 0.74f, 0.70f, 1f);
+            RenderSettings.ambientEquatorColor = new Color(0.75f, 0.68f, 0.56f, 1f);
+            RenderSettings.ambientGroundColor = new Color(0.36f, 0.31f, 0.25f, 1f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = new Color(0.76f, 0.72f, 0.65f, 1f);
-            RenderSettings.fogStartDistance = 68f;
-            RenderSettings.fogEndDistance = 195f;
+            RenderSettings.fogColor = new Color(0.81f, 0.75f, 0.65f, 1f);
+            RenderSettings.fogStartDistance = 32f;
+            RenderSettings.fogEndDistance = 142f;
 
-            // 4. 侧逆暖阳与清晰硬朗落地投影（参考图核心质感：清晰长斜影 + 战尘漫反射！）
+            // 4. 低角度斜射暖金阳光（24° 俯角拉出参考图同款长斜影与体积感！）
             var lightGo = new GameObject("Directional Light");
             var dirLight = lightGo.AddComponent<Light>();
             dirLight.type = LightType.Directional;
-            dirLight.color = new Color(1.0f, 0.94f, 0.84f, 1f);
-            dirLight.intensity = 2.05f;
+            dirLight.color = new Color(1.0f, 0.91f, 0.76f, 1f);
+            dirLight.intensity = 2.25f;
             dirLight.shadows = LightShadows.Soft;
-            dirLight.shadowStrength = 0.84f;
+            dirLight.shadowStrength = 0.86f;
             dirLight.shadowBias = 0.014f;
             dirLight.shadowNormalBias = 0.06f;
-            lightGo.transform.rotation = Quaternion.Euler(36f, 312f, 0f);
+            lightGo.transform.rotation = Quaternion.Euler(24f, 308f, 0f);
 
             var volProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(VolumeProfilePath);
             var volGo = new GameObject("Global Volume");
@@ -136,9 +136,17 @@ namespace W.Editor
             vol.isGlobal = true;
             vol.sharedProfile = volProfile;
 
-            // 5. 构建规整的台儿庄运河古镇道路网格（带切石路缘石，彻底消灭生硬拼贴错乱感！）
+            // 5. 构建规整的台儿庄运河古镇道路网格 + 无边界 460m 鲁南黄土外延地表（彻底消灭悬空方板边！）
             var mapRoot = new GameObject("TaierzhuangMap");
             var floor = CreateStaticBox("BattlefieldGround", mapRoot.transform, new Vector3(0f, -0.25f, 0f), new Vector3(114f, 0.5f, 114f), Vector3.zero, earthMat, true);
+            var outerGround = CreateVisualBox("OuterShandongPlain", mapRoot.transform, new Vector3(0f, -0.28f, 0f), new Vector3(460f, 0.5f, 460f), Vector3.zero, earthMat);
+            var outerEarthMat = new Material(earthMat);
+            outerEarthMat.SetTextureScale("_BaseMap", new Vector2(56f, 56f));
+            outerEarthMat.SetTextureScale("_BumpMap", new Vector2(56f, 56f));
+            string outerEarthPath = $"{ComicMatDir}/Inst_OuterShandongEarth.mat";
+            if (AssetDatabase.LoadAssetAtPath<Material>(outerEarthPath) != null) AssetDatabase.DeleteAsset(outerEarthPath);
+            AssetDatabase.CreateAsset(outerEarthMat, outerEarthPath);
+            outerGround.GetComponent<MeshRenderer>().sharedMaterial = outerEarthMat;
 
             var roadsRoot = new GameObject("CurbedStreetGrid").transform;
             roadsRoot.SetParent(mapRoot.transform, false);
@@ -158,10 +166,12 @@ namespace W.Editor
             // 清真寺中心广场开阔青石铺装
             CreatePavedStrip("CentralPlazaPaving", roadsRoot, new Vector3(0f, 0.032f, 2f), new Vector3(20.6f, 0.045f, 18.6f), cobbleMat, new Vector2(5.2f, 4.7f));
 
-            // 南端京杭大运河与切石驳岸
-            CreateVisualBox("SouthCanalWater", mapRoot.transform, new Vector3(0f, 0.03f, -45.5f), new Vector3(114f, 0.05f, 9f), Vector3.zero, canalMat);
+            // 南端京杭大运河与切石驳岸（向东西自然延伸至远雾中，无生硬截断！）
+            CreateVisualBox("SouthCanalWater", mapRoot.transform, new Vector3(0f, 0.03f, -45.5f), new Vector3(320f, 0.05f, 11f), Vector3.zero, canalMat);
             CreateStaticBox("SouthCanalBank", mapRoot.transform, new Vector3(0f, 0.40f, -40.8f), new Vector3(114f, 0.80f, 1.4f), Vector3.zero, brickMat, true);
-            CreateVisualBox("SouthCanalCoping", mapRoot.transform, new Vector3(0f, 0.82f, -40.8f), new Vector3(114f, 0.14f, 1.65f), Vector3.zero, curbStoneMat);
+            CreateVisualBox("SouthCanalBankOuterW", mapRoot.transform, new Vector3(-108f, 0.36f, -40.8f), new Vector3(104f, 0.72f, 1.4f), Vector3.zero, brickMat);
+            CreateVisualBox("SouthCanalBankOuterE", mapRoot.transform, new Vector3(108f, 0.36f, -40.8f), new Vector3(104f, 0.72f, 1.4f), Vector3.zero, brickMat);
+            CreateVisualBox("SouthCanalCoping", mapRoot.transform, new Vector3(0f, 0.82f, -40.8f), new Vector3(320f, 0.14f, 1.65f), Vector3.zero, curbStoneMat);
 
             // 东门运河支流 + 切石河堤 + 31K 面中式拱桥
             CreateVisualBox("EastStreamNorth", mapRoot.transform, new Vector3(36.5f, 0.03f, 24f), new Vector3(6.2f, 0.05f, 36f), Vector3.zero, canalMat);
@@ -249,6 +259,45 @@ namespace W.Editor
             BuildYardWallSegment("HorizonWall_N", horizonRoot, new Vector3(0f, 0f, 44.5f), new Vector3(36f, 2.4f, 0.55f), brickMat, roofMat);
             BuildYardWallSegment("HorizonWall_W", horizonRoot, new Vector3(-45.5f, 0f, 0f), new Vector3(0.55f, 2.4f, 42f), brickMat, roofMat);
 
+            // 远景外圈连片战火城镇剪影（55m..118m 环绕四周，融入暖金战尘雾中，彻底消除方板地图边缘！）
+            (Vector3 p, Vector3 sz, float yaw, bool dmg)[] outerTownBlocks =
+            {
+                (new Vector3(-62f, 0f, 58f), new Vector3(13f, 5.4f, 8.5f), 8f, true),
+                (new Vector3(-30f, 0f, 64f), new Vector3(15f, 6.2f, 9.0f), -4f, false),
+                (new Vector3(-4f, 0f, 68f), new Vector3(14f, 5.8f, 8.2f), 3f, true),
+                (new Vector3(26f, 0f, 62f), new Vector3(16f, 6.6f, 9.2f), -6f, true),
+                (new Vector3(58f, 0f, 56f), new Vector3(14f, 5.2f, 8.6f), 14f, false),
+                (new Vector3(-72f, 0f, 24f), new Vector3(12f, 5.0f, 14f), 5f, true),
+                (new Vector3(-70f, 0f, -14f), new Vector3(12f, 5.5f, 15f), -5f, false),
+                (new Vector3(72f, 0f, 26f), new Vector3(13f, 5.8f, 14f), -8f, true),
+                (new Vector3(70f, 0f, -16f), new Vector3(12f, 4.9f, 13f), 6f, false),
+                (new Vector3(-48f, 0f, 86f), new Vector3(18f, 7.2f, 10f), 0f, true),
+                (new Vector3(8f, 0f, 92f), new Vector3(20f, 7.8f, 11f), 4f, true),
+                (new Vector3(54f, 0f, 84f), new Vector3(17f, 6.8f, 10f), -6f, false),
+                (new Vector3(-56f, 0f, -66f), new Vector3(15f, 5.2f, 9f), 5f, false),
+                (new Vector3(0f, 0f, -72f), new Vector3(18f, 5.6f, 10f), -2f, true),
+                (new Vector3(58f, 0f, -64f), new Vector3(16f, 5.4f, 9f), 8f, false)
+            };
+            for (int i = 0; i < outerTownBlocks.Length; i++)
+            {
+                var b = outerTownBlocks[i];
+                BuildComicChineseHouse($"OuterTownSilhouette_{i + 1}", horizonRoot, b.p, b.sz, b.yaw,
+                    i % 2 == 0 ? plasterWallMat : plasterOchreMat, brickMat, roofMat, timberMat, curbStoneMat, windowMat, awningMat, b.dmg, false);
+            }
+            // 远景枯树丛与侧翼木桩铁丝网（对齐 CoH3 参考图右侧铁丝网与远景植被层次！）
+            Vector3[] outerTrees =
+            {
+                new Vector3(-56f, 0f, 42f), new Vector3(-22f, 0f, 55f), new Vector3(34f, 0f, 52f),
+                new Vector3(58f, 0f, 32f), new Vector3(-60f, 0f, -38f), new Vector3(60f, 0f, -38f),
+                new Vector3(-16f, 0f, 74f), new Vector3(40f, 0f, 72f)
+            };
+            for (int i = 0; i < outerTrees.Length; i++)
+            {
+                PlaceDeadTree($"OuterDeadTree_{i + 1}", horizonRoot, deadTreePrefab, outerTrees[i], 0.56f + (i % 3) * 0.12f, i * 67f, deadBarkMat);
+            }
+            BuildBarbedWireLine("BarbedWire_EastRoad", horizonRoot, new Vector3(17.5f, 0f, -4.8f), 7.5f, 0f, timberMat, steelMat);
+            BuildBarbedWireLine("BarbedWire_WestRoad", horizonRoot, new Vector3(-17.5f, 0f, 5.2f), 7.5f, 0f, timberMat, steelMat);
+
             // 清真寺广场对称石牌坊/残垣拱门（贴合广场东西出口，不再突兀插在路中）
             if (ruinArchPrefab != null)
             {
@@ -334,12 +383,20 @@ namespace W.Editor
                 PlaceDeadTree($"WarTornTree_{i + 1}", propsRoot, deadTreePrefab, canalTrees[i], 0.42f + (i % 3) * 0.07f, i * 53f, deadBarkMat);
             }
 
-            // 战场低空飘浮战尘薄烟粒子（还原参考图战车后方弥漫的战尘烟雾层次）
+            // 战场低空飘浮战尘薄烟 + 远景城镇燃烧火光与滚滚黑烟柱（对齐 CoH3 参考图右上角战火硝烟氛围！）
             if (visualLibrary != null && visualLibrary.BattleSmokeMaterial != null)
             {
-                CreateAmbientBattleDust("DustHaze_Center", propsRoot, new Vector3(0f, 0.6f, 2f), visualLibrary.BattleSmokeMaterial);
-                CreateAmbientBattleDust("DustHaze_West", propsRoot, new Vector3(-22f, 0.6f, -2f), visualLibrary.BattleSmokeMaterial);
-                CreateAmbientBattleDust("DustHaze_East", propsRoot, new Vector3(22f, 0.6f, 2f), visualLibrary.BattleSmokeMaterial);
+                CreateAmbientBattleDust("DustHaze_Center", propsRoot, new Vector3(0f, 0.7f, 2f), visualLibrary.BattleSmokeMaterial);
+                CreateAmbientBattleDust("DustHaze_West", propsRoot, new Vector3(-22f, 0.7f, -2f), visualLibrary.BattleSmokeMaterial);
+                CreateAmbientBattleDust("DustHaze_East", propsRoot, new Vector3(22f, 0.7f, 2f), visualLibrary.BattleSmokeMaterial);
+                CreateAmbientBattleDust("DustHaze_SouthRoad", propsRoot, new Vector3(0f, 0.6f, -20f), visualLibrary.BattleSmokeMaterial);
+
+                // 远景外围建筑燃烧火光 + 升腾黑灰战烟柱（拉近至 38..54m 战区外沿并放大烟柱体积，确保地平线火光黑烟震撼可见！）
+                CreateHorizonFireAndSmoke("HorizonBurn_NE", propsRoot, new Vector3(28f, 2.2f, 40f), 1.85f, visualLibrary.BattleSmokeMaterial, true);
+                CreateHorizonFireAndSmoke("HorizonBurn_N", propsRoot, new Vector3(-6f, 2.2f, 46f), 2.15f, visualLibrary.BattleSmokeMaterial, true);
+                CreateHorizonFireAndSmoke("HorizonBurn_NW", propsRoot, new Vector3(-36f, 2.0f, 38f), 1.75f, visualLibrary.BattleSmokeMaterial, true);
+                CreateHorizonFireAndSmoke("HorizonBurn_E", propsRoot, new Vector3(46f, 1.8f, 16f), 1.55f, visualLibrary.BattleSmokeMaterial, true);
+                CreateHorizonFireAndSmoke("HorizonBurn_W", propsRoot, new Vector3(-48f, 1.8f, 12f), 1.45f, visualLibrary.BattleSmokeMaterial, false);
             }
 
             // 8. 纯圆形径向羽化炮击弹坑（彻底替代会漏出菱形方框的投影贴花！）
@@ -717,12 +774,12 @@ namespace W.Editor
                 CreateVisualBox($"Gable_{side}", root.transform, new Vector3(xFace, size.y + 0.42f, 0f), new Vector3(0.24f, 0.84f, size.z * 0.46f), Vector3.zero, brickMat);
             }
 
-            // 美漫手绘青灰瓦人字坡顶 + 翘脊
+            // 写实青灰瓦人字坡顶（南坡 -26° 向南落水、北坡 +26° 向北落水，彻底杜绝倒 V 屋顶！）
             float halfW = size.z * 0.36f;
             CreateVisualBox("RoofSlopeS", root.transform,
                 new Vector3(0f, size.y + 0.88f, -halfW * 0.72f),
                 new Vector3(size.x + 1.15f, 0.28f, size.z * 0.65f),
-                new Vector3(26f, 0f, 0f),
+                new Vector3(-26f, 0f, 0f),
                 roofMat);
 
             if (!warDamaged)
@@ -730,7 +787,7 @@ namespace W.Editor
                 CreateVisualBox("RoofSlopeN", root.transform,
                     new Vector3(0f, size.y + 0.88f, halfW * 0.72f),
                     new Vector3(size.x + 1.15f, 0.28f, size.z * 0.65f),
-                    new Vector3(-26f, 0f, 0f),
+                    new Vector3(26f, 0f, 0f),
                     roofMat);
                 CreateVisualBox("RoofRidge", root.transform,
                     new Vector3(0f, size.y + 1.54f, 0f),
@@ -820,6 +877,99 @@ namespace W.Editor
             col.color = grad;
             var pr = go.GetComponent<ParticleSystemRenderer>();
             pr.sharedMaterial = smokeMat;
+        }
+
+        private static void CreateHorizonFireAndSmoke(string name, Transform parent, Vector3 pos, float scale, Material smokeMat, bool withFlameCore)
+        {
+            var root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+            root.transform.position = pos;
+
+            // 1. 滚滚升腾的深灰/暖褐战场浓烟柱（预热播放，远看如同《英雄连3》燃烧街区背景！）
+            var smokeGo = new GameObject("SmokeColumn");
+            smokeGo.transform.SetParent(root.transform, false);
+            var ps = smokeGo.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.loop = true;
+            main.prewarm = true;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(6.5f, 10.5f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(3.2f * scale, 5.5f * scale);
+            main.startSize = new ParticleSystem.MinMaxCurve(5.5f * scale, 11.5f * scale);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.maxParticles = 48;
+            main.gravityModifier = -0.025f;
+            var em = ps.emission;
+            em.rateOverTime = 6.5f;
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 20f;
+            shape.radius = 2.8f * scale;
+            shape.rotation = new Vector3(-90f, 0f, 0f);
+            var vel = ps.velocityOverLifetime;
+            vel.enabled = true;
+            vel.x = new ParticleSystem.MinMaxCurve(1.6f, 3.0f);
+            vel.z = new ParticleSystem.MinMaxCurve(-0.8f, 0.6f);
+            var sol = ps.sizeOverLifetime;
+            sol.enabled = true;
+            sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.75f), new Keyframe(1f, 2.25f)));
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            var grad = new Gradient();
+            grad.SetKeys(
+                new[] { new GradientColorKey(new Color(0.14f, 0.13f, 0.12f), 0f), new GradientColorKey(new Color(0.28f, 0.26f, 0.24f), 0.55f), new GradientColorKey(new Color(0.55f, 0.51f, 0.46f), 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.86f, 0.15f), new GradientAlphaKey(0.68f, 0.65f), new GradientAlphaKey(0f, 1f) });
+            col.color = grad;
+            var pr = smokeGo.GetComponent<ParticleSystemRenderer>();
+            pr.sharedMaterial = smokeMat;
+
+            // 2. 燃烧屋顶炽热橙红火光团（对标参考图右上角废墟燃烧火光！）
+            if (withFlameCore)
+            {
+                var fireGo = new GameObject("BurningFlameCore");
+                fireGo.transform.SetParent(root.transform, false);
+                var fps = fireGo.AddComponent<ParticleSystem>();
+                var fmain = fps.main;
+                fmain.loop = true;
+                fmain.prewarm = true;
+                fmain.startLifetime = new ParticleSystem.MinMaxCurve(1.2f, 2.4f);
+                fmain.startSpeed = new ParticleSystem.MinMaxCurve(1.8f * scale, 3.6f * scale);
+                fmain.startSize = new ParticleSystem.MinMaxCurve(2.6f * scale, 5.2f * scale);
+                fmain.maxParticles = 18;
+                var fem = fps.emission;
+                fem.rateOverTime = 7.5f;
+                var fshape = fps.shape;
+                fshape.shapeType = ParticleSystemShapeType.Sphere;
+                fshape.radius = 2.4f * scale;
+                var fcol = fps.colorOverLifetime;
+                fcol.enabled = true;
+                var fgrad = new Gradient();
+                fgrad.SetKeys(
+                    new[] { new GradientColorKey(new Color(1.0f, 0.82f, 0.32f), 0f), new GradientColorKey(new Color(0.98f, 0.38f, 0.08f), 0.5f), new GradientColorKey(new Color(0.24f, 0.14f, 0.10f), 1f) },
+                    new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.85f, 0.2f), new GradientAlphaKey(0.55f, 0.6f), new GradientAlphaKey(0f, 1f) });
+                fcol.color = fgrad;
+                var fpr = fireGo.GetComponent<ParticleSystemRenderer>();
+                fpr.sharedMaterial = smokeMat;
+            }
+        }
+
+        private static void BuildBarbedWireLine(string name, Transform parent, Vector3 center, float length, float yawDeg, Material woodMat, Material metalMat)
+        {
+            var root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+            root.transform.position = center;
+            root.transform.rotation = Quaternion.Euler(0f, yawDeg, 0f);
+            root.isStatic = true;
+            int posts = Mathf.Max(3, Mathf.RoundToInt(length / 1.5f));
+            for (int i = 0; i < posts; i++)
+            {
+                float x = Mathf.Lerp(-length * 0.5f, length * 0.5f, i / (float)(posts - 1));
+                CreateVisualCylinder($"WirePostA_{i}", root.transform, new Vector3(x, 0.52f, 0f), new Vector3(0.06f, 0.65f, 0.06f), woodMat).transform.localRotation = Quaternion.Euler(28f, 0f, 0f);
+                CreateVisualCylinder($"WirePostB_{i}", root.transform, new Vector3(x, 0.52f, 0f), new Vector3(0.06f, 0.65f, 0.06f), woodMat).transform.localRotation = Quaternion.Euler(-28f, 0f, 0f);
+            }
+            for (int w = 0; w < 3; w++)
+            {
+                CreateVisualBox($"WireStrand_{w}", root.transform, new Vector3(0f, 0.28f + w * 0.24f, (w - 1) * 0.14f), new Vector3(length, 0.025f, 0.025f), Vector3.zero, metalMat);
+            }
         }
 
         private static void BuildWarTornTree(string name, Transform parent, Vector3 localPos, float scale, float yawDeg, bool variantA, Material barkMat)
@@ -1102,10 +1252,10 @@ namespace W.Editor
                 mat = new Material(skyShader != null ? skyShader : BattlefieldMaterials.GetUrpUnlitShader());
                 AssetDatabase.CreateAsset(mat, path);
             }
-            if (mat.HasProperty("_SkyTint")) mat.SetColor("_SkyTint", new Color(0.54f, 0.65f, 0.74f, 1f));
-            if (mat.HasProperty("_GroundColor")) mat.SetColor("_GroundColor", new Color(0.58f, 0.53f, 0.45f, 1f));
-            if (mat.HasProperty("_AtmosphereThickness")) mat.SetFloat("_AtmosphereThickness", 0.48f);
-            if (mat.HasProperty("_Exposure")) mat.SetFloat("_Exposure", 1.02f);
+            if (mat.HasProperty("_SkyTint")) mat.SetColor("_SkyTint", new Color(0.80f, 0.78f, 0.75f, 1f));
+            if (mat.HasProperty("_GroundColor")) mat.SetColor("_GroundColor", new Color(0.78f, 0.72f, 0.62f, 1f));
+            if (mat.HasProperty("_AtmosphereThickness")) mat.SetFloat("_AtmosphereThickness", 0.78f);
+            if (mat.HasProperty("_Exposure")) mat.SetFloat("_Exposure", 1.18f);
             EditorUtility.SetDirty(mat);
             return mat;
         }

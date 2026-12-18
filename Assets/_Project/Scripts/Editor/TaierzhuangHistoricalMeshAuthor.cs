@@ -17,9 +17,15 @@ namespace W.Editor
     public static class TaierzhuangHistoricalMeshAuthor
     {
         private const string OutDir = "Assets/_Project/Art/Models/Historical1938";
+        private const string CharModelDir = "Assets/_Project/Art/Models/Characters";
         private const string BaseHumanFbx = "Assets/ThirdParty/Animations/Kevin Iglesias/Human Animations/Models/HumanM_Model.fbx";
+        private const string SurvivalistFbx = "Assets/ThirdParty/Characters/Survivalist/Basemesh/SK_Military_Survivalist.fbx";
 
         public const string SoldierBodyMeshPath = OutDir + "/Mesh_1938Soldier_Body.asset";
+        public const string PutteesPantsMeshPath = CharModelDir + "/Mesh_1938_PutteesPants.asset";
+        public const string TunicSkirtMeshPath = OutDir + "/Mesh_1938_TunicSkirt.asset";
+        public const string StandCollarMeshPath = OutDir + "/Mesh_1938_StandCollar.asset";
+        public const string RiceRollMeshPath = OutDir + "/Mesh_1938_RiceRoll.asset";
         public const string RocM35HelmetMeshPath = OutDir + "/Mesh_Head_ROC_M35Helmet.asset";
         public const string RocClothCapMeshPath = OutDir + "/Mesh_Head_ROC_ClothCap.asset";
         public const string IjaType90HelmetMeshPath = OutDir + "/Mesh_Head_IJA_Type90Helmet.asset";
@@ -33,7 +39,11 @@ namespace W.Editor
         public static void EnsureAllHistoricalMeshes()
         {
             Directory.CreateDirectory(OutDir);
-            BuildSculpted1938SoldierMesh();
+            Directory.CreateDirectory(CharModelDir);
+            Build1938PutteesPantsSkinnedMesh();
+            SaveMeshAsset(BuildTunicSkirtMesh(), TunicSkirtMeshPath);
+            SaveMeshAsset(BuildStandCollarMesh(), StandCollarMeshPath);
+            SaveMeshAsset(BuildRiceRollMesh(), RiceRollMeshPath);
             SaveMeshAsset(BuildM35HelmetMesh(), RocM35HelmetMeshPath);
             SaveMeshAsset(BuildRocClothCapMesh(), RocClothCapMeshPath);
             SaveMeshAsset(BuildIjaType90HelmetMesh(), IjaType90HelmetMeshPath);
@@ -44,6 +54,166 @@ namespace W.Editor
             SaveMeshAsset(BuildWarTornTreeMesh(17), WarTornTreeAMeshPath);
             SaveMeshAsset(BuildWarTornTreeMesh(43), WarTornTreeBMeshPath);
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>
+        /// 克隆 44K Survivalist 裤腿蒙皮网格（100% 保留 Humanoid BoneWeights 与 Bindposes）：
+        /// 1) 平滑压平现代战术护膝凸块；2) 将小腿下段收束为 1938 紧致绑腿轮廓，彻底消除现代特种兵裤型！
+        /// </summary>
+        private static void Build1938PutteesPantsSkinnedMesh()
+        {
+            var srcGo = AssetDatabase.LoadAssetAtPath<GameObject>(SurvivalistFbx);
+            if (srcGo == null) return;
+            Mesh srcPants = null;
+            foreach (var smr in srcGo.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (smr.gameObject.name == "SK_Military_Pants2" && smr.sharedMesh != null)
+                {
+                    srcPants = smr.sharedMesh;
+                    break;
+                }
+            }
+            if (srcPants == null) return;
+
+            var mesh = UnityEngine.Object.Instantiate(srcPants);
+            mesh.name = "Mesh_1938_PutteesPants";
+            var verts = mesh.vertices;
+            var uvs = mesh.uv;
+
+            // 先检测左右膝盖与小腿的轴线高度（Survivalist 网格局部空间 Y 为高度，单位米）
+            Bounds b = mesh.bounds;
+            float minY = b.min.y;
+            float maxY = b.max.y;
+            float hSpan = Mathf.Max(0.4f, maxY - minY);
+
+            // 左右腿中心 X 约在 ±0.105m；膝盖大约在裤腿高度 45% 处，小腿绑腿在 8%..42% 处
+            for (int i = 0; i < verts.Length; i++)
+            {
+                Vector3 v = verts[i];
+                float tY = (v.y - minY) / hSpan;
+                float legCx = v.x >= 0f ? 0.102f : -0.102f;
+                float dx = v.x - legCx;
+                float dz = v.z;
+                float r = Mathf.Sqrt(dx * dx + dz * dz);
+
+                // 1) UV 落在右上/中下现代战术护膝岛区域，或空间落在膝前突出区：向小腿骨轴温和收拢，压平护膝硬壳！
+                bool isKneePadUv = (i < uvs.Length) && (
+                    (uvs[i].x > 0.44f && uvs[i].y > 0.72f) ||
+                    (uvs[i].x > 0.28f && uvs[i].x < 0.56f && uvs[i].y < 0.36f));
+                if (isKneePadUv && r > 0.062f)
+                {
+                    float shrink = Mathf.Lerp(1.0f, 0.80f, Mathf.Clamp01((r - 0.062f) / 0.038f));
+                    v.x = legCx + dx * shrink;
+                    v.z = dz * shrink;
+                }
+
+                // 2) 小腿段（脚踝到膝下）收束成紧致螺旋布绑腿，微幅波浪环纹
+                if (tY > 0.04f && tY < 0.44f && r > 0.052f)
+                {
+                    float shinMask = Mathf.Sin(Mathf.Clamp01((tY - 0.04f) / 0.40f) * Mathf.PI);
+                    float putteeScale = Mathf.Lerp(1.0f, 0.87f, shinMask * 0.85f);
+                    float wrapRidge = 1.0f + Mathf.Sin(v.y * 135f + Mathf.Atan2(dz, dx) * 0.5f) * 0.014f * shinMask;
+                    v.x = legCx + (v.x - legCx) * putteeScale * wrapRidge;
+                    v.z = v.z * putteeScale * wrapRidge;
+                }
+                verts[i] = v;
+            }
+            mesh.vertices = verts;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            SaveMeshAsset(mesh, PutteesPantsMeshPath);
+        }
+
+        /// <summary>1938 中山装/昭五式军服自然下垂衣摆（腰带下方覆盖胯部，彻底告别“扎进裤腰的现代秋衣”！）</summary>
+        private static Mesh BuildTunicSkirtMesh()
+        {
+            var mb = new MeshBuilder();
+            int radial = 28, rows = 6;
+            var grid = new Vector3[(rows + 1) * (radial + 1)];
+            for (int r = 0; r <= rows; r++)
+            {
+                float v = r / (float)rows;
+                float y = Mathf.Lerp(0.015f, -0.225f, v);
+                float flare = Mathf.Pow(v, 0.85f);
+                float rx = Mathf.Lerp(0.184f, 0.214f, flare);
+                float rz = Mathf.Lerp(0.132f, 0.160f, flare);
+                for (int c = 0; c <= radial; c++)
+                {
+                    float u = c / (float)radial;
+                    float ang = u * Mathf.PI * 2f;
+                    float s = Mathf.Sin(ang), co = Mathf.Cos(ang);
+                    float pleat = Mathf.Sin(ang * 6f) * 0.005f * v;
+                    grid[r * (radial + 1) + c] = new Vector3(s * (rx + pleat), y, co * (rz + pleat) + 0.006f);
+                }
+            }
+            mb.AddDoubleSidedGrid(grid, rows, radial);
+            return mb.Build("Mesh_1938_TunicSkirt");
+        }
+
+        /// <summary>1938 中山装/昭五式立翻领（贴合颈根闭合现代圆领衫，附带正面红领章挂位）</summary>
+        private static Mesh BuildStandCollarMesh()
+        {
+            var mb = new MeshBuilder();
+            int radial = 24, rows = 4;
+            var grid = new Vector3[(rows + 1) * (radial + 1)];
+            for (int r = 0; r <= rows; r++)
+            {
+                float v = r / (float)rows;
+                float y = Mathf.Lerp(-0.012f, 0.048f, v);
+                float rx = Mathf.Lerp(0.094f, 0.074f, v);
+                float rz = Mathf.Lerp(0.096f, 0.078f, v);
+                for (int c = 0; c <= radial; c++)
+                {
+                    float u = c / (float)radial;
+                    float ang = u * Mathf.PI * 2f;
+                    grid[r * (radial + 1) + c] = new Vector3(Mathf.Sin(ang) * rx, y, Mathf.Cos(ang) * rz + 0.006f);
+                }
+            }
+            mb.AddDoubleSidedGrid(grid, rows, radial);
+            return mb.Build("Mesh_1938_StandCollar");
+        }
+
+        /// <summary>1938 中国士兵极具历史辨识度的斜挎干粮米袋（贴胸背自然弯弧圆筒）</summary>
+        private static Mesh BuildRiceRollMesh()
+        {
+            var mb = new MeshBuilder();
+            int segs = 22, radial = 10;
+            var rings = new Vector3[segs + 1][];
+            for (int s = 0; s <= segs; s++)
+            {
+                float t = s / (float)segs;
+                float a = t * Mathf.PI * 2f;
+                // 从左肩斜跨至右肋并绕回背部
+                float x = Mathf.Sin(a) * 0.165f;
+                float y = Mathf.Cos(a) * 0.225f + 0.02f;
+                float z = Mathf.Sin(a) * 0.04f + (Mathf.Cos(a - 0.8f) > 0f ? 0.168f : -0.172f) * Mathf.Abs(Mathf.Cos(a - 0.8f));
+                // 简洁椭圆形斜挎环路径
+                float cx = Mathf.Lerp(-0.14f, 0.17f, 0.5f - 0.5f * Mathf.Cos(a));
+                float cy = Mathf.Lerp(0.24f, -0.16f, 0.5f - 0.5f * Mathf.Cos(a));
+                float cz = Mathf.Sin(a) * 0.178f;
+                Vector3 center = new Vector3(cx, cy, cz);
+
+                float aNext = ((s + 1) % (segs + 1)) / (float)segs * Mathf.PI * 2f;
+                Vector3 nextC = new Vector3(
+                    Mathf.Lerp(-0.14f, 0.17f, 0.5f - 0.5f * Mathf.Cos(aNext)),
+                    Mathf.Lerp(0.24f, -0.16f, 0.5f - 0.5f * Mathf.Cos(aNext)),
+                    Mathf.Sin(aNext) * 0.178f);
+                Vector3 tan = (nextC - center).sqrMagnitude > 1e-6f ? (nextC - center).normalized : Vector3.forward;
+                Vector3 nrm = Vector3.Cross(tan, Vector3.up);
+                if (nrm.sqrMagnitude < 1e-4f) nrm = Vector3.right;
+                nrm.Normalize();
+                Vector3 binrm = Vector3.Cross(tan, nrm).normalized;
+
+                float rad = 0.044f * (0.88f + 0.16f * Mathf.Sin(t * Mathf.PI * 6f));
+                rings[s] = new Vector3[radial];
+                for (int k = 0; k < radial; k++)
+                {
+                    float ka = (k / (float)radial) * Mathf.PI * 2f;
+                    rings[s][k] = center + (nrm * Mathf.Cos(ka) + binrm * Mathf.Sin(ka)) * rad;
+                }
+            }
+            for (int s = 0; s < segs; s++) mb.AddRingStrip(rings[s], rings[s + 1]);
+            return mb.Build("Mesh_1938_RiceRoll");
         }
 
         /// <summary>
@@ -418,76 +588,76 @@ namespace W.Editor
 
         // ==================== 1938 史料头盔与布军帽自研网格 ====================
 
-        /// <summary>德制 M35 钢盔（国军中央军德械调整师标志：前倾帽檐 + 下垂护耳护颈宽裙边）</summary>
+        /// <summary>精准史料比例德制 M35 钢盔（紧贴眉弓与耳颈、利落折角裙边，绝非膨胀蘑菇头！）</summary>
         private static Mesh BuildM35HelmetMesh()
         {
-            return BuildLatheHelmet("Mesh_Head_ROC_M35Helmet", 28, 12, (u, v) =>
+            return BuildLatheHelmet("Mesh_Head_ROC_M35Helmet", 32, 14, (u, v) =>
             {
-                // u: 0..1 绕圈（0=+Z正前方）, v: 0=头顶中心..1=盔檐底边
+                // u: 0=+Z正前, 0.25=+X右侧, 0.5=-Z后脑, 0.75=-X左侧(青天白日徽位置)
                 float ang = u * Mathf.PI * 2f;
                 float sinA = Mathf.Sin(ang);
-                float cosA = Mathf.Cos(ang); // +1=前额, -1=后脑
+                float cosA = Mathf.Cos(ang);
 
-                float theta = v * Mathf.PI * 0.56f;
+                // 精准贴合 Survivalist Head 颅骨（冠顶 y=0.256, 眉弓 y=0.160, 护耳后颈下垂至 y=0.104）
+                float domeT = Mathf.Clamp01(v / 0.62f);
+                float skirtT = Mathf.Clamp01((v - 0.62f) / 0.38f);
+                float theta = domeT * Mathf.PI * 0.48f;
                 float baseR = Mathf.Sin(theta);
-                float y = Mathf.Cos(theta) * 0.160f + 0.082f;
+                float y = 0.164f + Mathf.Cos(theta) * 0.092f;
 
-                // M35 特征：前半部收窄带鸭舌护眉，两侧与后脑大幅下垂并向外翻折形成经典“煤斗”护颈
-                float rearMask = Mathf.SmoothStep(0.30f, -0.35f, cosA);
-                float dropY = v > 0.55f ? Mathf.SmoothStep(0.55f, 1.0f, v) * (0.016f + rearMask * 0.056f) : 0f;
-                float flare = v > 0.62f ? Mathf.SmoothStep(0.62f, 1.0f, v) * (0.016f + rearMask * 0.024f) : 0f;
-                float frontVisor = (v > 0.72f && cosA > 0.35f) ? Mathf.SmoothStep(0.72f, 1.0f, v) * (cosA - 0.35f) * 0.032f : 0f;
+                float rearMask = Mathf.SmoothStep(0.32f, -0.25f, cosA);
+                float dropY = skirtT * (0.012f + rearMask * 0.048f);
+                float flare = skirtT * (0.008f + rearMask * 0.013f);
+                float frontVisor = (skirtT > 0.1f && cosA > 0.35f) ? skirtT * (cosA - 0.35f) * 0.022f : 0f;
 
-                float rx = baseR * 0.136f + flare;
-                float rz = baseR * 0.152f + flare + frontVisor;
-                return new Vector3(sinA * rx, y - dropY, cosA * rz + 0.012f);
+                float rx = baseR * 0.106f + flare;
+                float rz = baseR * 0.120f + flare + frontVisor;
+                return new Vector3(sinA * rx, y - dropY, cosA * rz + 0.008f);
             });
         }
 
-        /// <summary>日军九〇式铁兜（圆弧较浅、外翻宽边、整体略扁圆）</summary>
+        /// <summary>精准史料比例日军九〇式铁兜（贴头圆钟形、利落窄外翻盔沿，绝不浮肿！）</summary>
         private static Mesh BuildIjaType90HelmetMesh()
         {
-            return BuildLatheHelmet("Mesh_Head_IJA_Type90Helmet", 28, 11, (u, v) =>
+            return BuildLatheHelmet("Mesh_Head_IJA_Type90Helmet", 32, 13, (u, v) =>
             {
                 float ang = u * Mathf.PI * 2f;
                 float sinA = Mathf.Sin(ang);
                 float cosA = Mathf.Cos(ang);
 
-                float theta = v * Mathf.PI * 0.51f;
+                float domeT = Mathf.Clamp01(v / 0.72f);
+                float brimT = Mathf.Clamp01((v - 0.72f) / 0.28f);
+                float theta = domeT * Mathf.PI * 0.49f;
                 float baseR = Mathf.Sin(theta);
-                float y = Mathf.Cos(theta) * 0.148f + 0.092f;
+                float y = 0.158f + Mathf.Cos(theta) * 0.094f - brimT * 0.016f;
 
-                float flare = v > 0.66f ? Mathf.SmoothStep(0.66f, 1.0f, v) * 0.030f : 0f;
-                float dropY = v > 0.66f ? Mathf.SmoothStep(0.66f, 1.0f, v) * 0.016f : 0f;
-
-                float rx = baseR * 0.140f + flare;
-                float rz = baseR * 0.156f + flare;
-                return new Vector3(sinA * rx, y - dropY, cosA * rz + 0.010f);
+                float flare = brimT * 0.013f;
+                float rx = baseR * 0.105f + flare;
+                float rz = baseR * 0.118f + flare;
+                return new Vector3(sinA * rx, y, cosA * rz + 0.008f);
             });
         }
 
-        /// <summary>日军标志性三片垂布护颈（挂于九〇式钢盔或略帽后侧与耳侧，一眼识别！）</summary>
+        /// <summary>日军九〇盔内紧贴耳颈自然垂坠的四片布质防暑垂布（柔软褶皱、绝非僵硬外扩方板！）</summary>
         private static Mesh BuildIjaNeckFlapsMesh()
         {
             var mb = new MeshBuilder();
-            // 左耳垂布、后颈垂布、右耳垂布（3 片自然微飘弯折布帘，双面渲染确保任何角度无穿帮）
-            float[] centers = { -115f, 180f, 115f };
-            float[] widths = { 46f, 64f, 46f };
-            for (int f = 0; f < 3; f++)
+            float[] centers = { -112f, -158f, 158f, 112f };
+            float[] widths = { 34f, 38f, 38f, 34f };
+            for (int f = 0; f < 4; f++)
             {
-                int cols = 6, rows = 5;
+                int cols = 5, rows = 6;
                 var grid = new Vector3[(rows + 1) * (cols + 1)];
                 for (int r = 0; r <= rows; r++)
                 {
                     float rt = r / (float)rows;
-                    float y = Mathf.Lerp(0.105f, -0.042f, rt);
-                    float rad = Mathf.Lerp(0.138f, 0.156f + Mathf.Sin(rt * Mathf.PI) * 0.012f, rt);
+                    float y = Mathf.Lerp(0.152f, 0.018f, rt);
+                    float rad = Mathf.Lerp(0.106f, 0.118f, rt);
                     for (int c = 0; c <= cols; c++)
                     {
                         float ct = c / (float)cols - 0.5f;
-                        float angDeg = centers[f] + ct * widths[f];
-                        float ang = angDeg * Mathf.Deg2Rad;
-                        float ripple = Mathf.Sin(ct * 9f + f * 2f) * 0.005f * rt;
+                        float ang = (centers[f] + ct * widths[f]) * Mathf.Deg2Rad;
+                        float ripple = Mathf.Sin(ct * 7f + f * 1.7f) * 0.0035f * rt;
                         grid[r * (cols + 1) + c] = new Vector3(
                             Mathf.Sin(ang) * (rad + ripple),
                             y,
@@ -499,30 +669,28 @@ namespace W.Editor
             return mb.Build("Mesh_Head_IJA_NeckFlaps");
         }
 
-        /// <summary>1938 西北军第 31 师经典布军帽（青天白日平顶软布帽 + 弯鸭舌帽檐）</summary>
+        /// <summary>1938 西北军第31师 M1935 粗布野战军帽（贴头略收平顶、护耳折带与短软帽檐，严格对齐设定原图！）</summary>
         private static Mesh BuildRocClothCapMesh()
         {
             var mb = new MeshBuilder();
-            int segs = 24;
-            // 软布帽筒（平顶略微前倾）
+            int segs = 28;
             var ringBot = new Vector3[segs];
             var ringMid = new Vector3[segs];
             var ringTop = new Vector3[segs];
-            Vector3 topCenter = new Vector3(0f, 0.236f, 0.014f);
+            Vector3 topCenter = new Vector3(0f, 0.246f, 0.010f);
             for (int i = 0; i < segs; i++)
             {
                 float ang = (i / (float)segs) * Mathf.PI * 2f;
                 float s = Mathf.Sin(ang), c = Mathf.Cos(ang);
-                ringBot[i] = new Vector3(s * 0.128f, 0.118f, c * 0.144f + 0.012f);
-                ringMid[i] = new Vector3(s * 0.134f, 0.188f, c * 0.150f + 0.014f);
-                ringTop[i] = new Vector3(s * 0.122f, 0.232f, c * 0.136f + 0.014f);
+                ringBot[i] = new Vector3(s * 0.106f, 0.146f, c * 0.118f + 0.008f);
+                ringMid[i] = new Vector3(s * 0.110f, 0.200f, c * 0.123f + 0.010f);
+                ringTop[i] = new Vector3(s * 0.098f, 0.242f, c * 0.110f + 0.010f);
             }
             mb.AddRingStrip(ringBot, ringMid, doubleSided: true);
             mb.AddRingStrip(ringMid, ringTop, doubleSided: true);
             mb.AddCapFan(ringTop, topCenter, flip: true);
             mb.AddCapFan(ringTop, topCenter, flip: false);
 
-            // 前伸弯弧布帽檐（Visor）
             int vCols = 10, vRows = 3;
             var visor = new Vector3[(vRows + 1) * (vCols + 1)];
             for (int r = 0; r <= vRows; r++)
@@ -531,12 +699,12 @@ namespace W.Editor
                 for (int c = 0; c <= vCols; c++)
                 {
                     float ct = c / (float)vCols - 0.5f;
-                    float ang = ct * 115f * Mathf.Deg2Rad;
-                    float ext = Mathf.Cos(ct * Mathf.PI) * 0.082f * rt;
-                    float rx = 0.128f + ext * 0.45f;
-                    float rz = 0.144f + ext;
-                    float y = 0.126f - rt * 0.026f - Mathf.Abs(ct) * 0.010f;
-                    visor[r * (vCols + 1) + c] = new Vector3(Mathf.Sin(ang) * rx, y, Mathf.Cos(ang) * rz + 0.012f);
+                    float ang = ct * 105f * Mathf.Deg2Rad;
+                    float ext = Mathf.Cos(ct * Mathf.PI) * 0.056f * rt;
+                    float rx = 0.106f + ext * 0.35f;
+                    float rz = 0.118f + ext;
+                    float y = 0.154f - rt * 0.020f - Mathf.Abs(ct) * 0.008f;
+                    visor[r * (vCols + 1) + c] = new Vector3(Mathf.Sin(ang) * rx, y, Mathf.Cos(ang) * rz + 0.008f);
                 }
             }
             mb.AddDoubleSidedGrid(visor, vRows, vCols);

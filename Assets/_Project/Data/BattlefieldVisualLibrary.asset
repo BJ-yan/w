@@ -12,20 +12,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5ae672261167b4ffc83f8b55fdf24a13, type: 3}
   m_Name: BattlefieldVisualLibrary
   m_EditorClassIdentifier: W.Presentation::W.Presentation.BattlefieldVisualLibrary
-  RocOfficerPrefab: {fileID: 2318794671252072571, guid: a86d1025d97094b0eb83b8f8b3ad94d0, type: 3}
-  RocZb26GunnerPrefab: {fileID: 1507032210773882486, guid: 732432e452044430288bd671567720e5, type: 3}
-  RocRiflemanPrefab: {fileID: 2079091983723706190, guid: 77f1d6b3c4ef14ef381ef308fd182e6f, type: 3}
-  RocDadaoAssaultPrefab: {fileID: 7489801062263364865, guid: 33f6b3313425d410093cb16586d53cd6, type: 3}
-  IjaOfficerPrefab: {fileID: 255373110463492406, guid: 582c991b57dfc4861aca741f84a44aea, type: 3}
-  IjaType96GunnerPrefab: {fileID: 2285610177054344995, guid: 44abb6dfb64e347e3b9e1ee8eed27ac5, type: 3}
-  IjaRiflemanPrefab: {fileID: 7329926790203356472, guid: d76de1b525a314cae8c086197aea8cc0, type: 3}
-  IjaType95TankPrefab: {fileID: 4749156510282062887, guid: 1e858c15c9d694fbca0d4ad1ac72f57f, type: 3}
-  AntiTankGunPrefab: {fileID: 8018996404549726960, guid: 7183ee9261a6c48549cfee737eabaee5, type: 3}
-  RocMg24Prefab: {fileID: 7999859376052078681, guid: e9577d5f83c804184addb1b5563e7fbd, type: 3}
-  IjaType92MgPrefab: {fileID: 3460424240294497107, guid: 53805362cf5fe4cb9a4577bc5dde3a4d, type: 3}
-  RocMortar82Prefab: {fileID: 1321341546469469364, guid: 1b0e96a2451c444aba3c1e43e49df4bd, type: 3}
-  IjaKneeMortar89Prefab: {fileID: 874524260661314886, guid: 1d8a1a4b3535142c3bef2bb4738ff549, type: 3}
-  AmmoCratePrefab: {fileID: 1565361894356572627, guid: 178e1b21908794cedb3f80686d2378f3, type: 3}
+  RocOfficerPrefab: {fileID: 917901927539838448, guid: a86d1025d97094b0eb83b8f8b3ad94d0, type: 3}
+  RocZb26GunnerPrefab: {fileID: 633485386911958133, guid: 732432e452044430288bd671567720e5, type: 3}
+  RocRiflemanPrefab: {fileID: 2262703140453620864, guid: 77f1d6b3c4ef14ef381ef308fd182e6f, type: 3}
+  RocDadaoAssaultPrefab: {fileID: 4554179450198714647, guid: 33f6b3313425d410093cb16586d53cd6, type: 3}
+  IjaOfficerPrefab: {fileID: 7735032350711135385, guid: 582c991b57dfc4861aca741f84a44aea, type: 3}
+  IjaType96GunnerPrefab: {fileID: 7062535899357778870, guid: 44abb6dfb64e347e3b9e1ee8eed27ac5, type: 3}
+  IjaRiflemanPrefab: {fileID: 7049808641631861979, guid: d76de1b525a314cae8c086197aea8cc0, type: 3}
+  IjaType95TankPrefab: {fileID: 1052685145278122617, guid: 1e858c15c9d694fbca0d4ad1ac72f57f, type: 3}
+  AntiTankGunPrefab: {fileID: 2443918110290208399, guid: 7183ee9261a6c48549cfee737eabaee5, type: 3}
+  RocMg24Prefab: {fileID: 8858608563202627001, guid: e9577d5f83c804184addb1b5563e7fbd, type: 3}
+  IjaType92MgPrefab: {fileID: 3324446487100718400, guid: 53805362cf5fe4cb9a4577bc5dde3a4d, type: 3}
+  RocMortar82Prefab: {fileID: 625473032194732015, guid: 1b0e96a2451c444aba3c1e43e49df4bd, type: 3}
+  IjaKneeMortar89Prefab: {fileID: 6878287595807796993, guid: 1d8a1a4b3535142c3bef2bb4738ff549, type: 3}
+  AmmoCratePrefab: {fileID: 4709061494783645237, guid: 178e1b21908794cedb3f80686d2378f3, type: 3}
   BattleSmokeMaterial: {fileID: 2100000, guid: 82c5a834e3fc449ea9d2b279e671c9f5, type: 2}
   CraterDiscMesh: {fileID: 4300000, guid: 64e9c0341bc6e4b99bd5d38c2cd3e743, type: 2}
   CraterDiscMaterial: {fileID: 2100000, guid: cc689cc4daeff429298f2502272a2bd3, type: 2}

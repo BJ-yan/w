@@ -18,6 +18,7 @@ namespace W.Editor
     public static class TaierzhuangComicStylizer
     {
         private const string PbrTexDir = "Assets/_Project/Art/Textures/PBR";
+        private const string UnitTexDir = "Assets/_Project/Art/Textures/Units";
         private const string ComicTexDir = "Assets/_Project/Art/Textures/Comic";
         private const string ComicMatDir = "Assets/_Project/Art/Materials/Comic";
         private const string ModelDir = "Assets/_Project/Art/Models";
@@ -179,23 +180,31 @@ namespace W.Editor
             SaveSolidPbrMat("Mat_1938_IJA_Trouser", urpLit, new Color(0.45f, 0.39f, 0.27f), $"{ComicTexDir}/PBR_WoolCloth_Normal.png", 0.0f, 0.12f, 0.7f);
             SaveSolidPbrMat("Mat_1938_IJA_Puttee", urpLit, new Color(0.50f, 0.45f, 0.31f), $"{ComicTexDir}/PBR_Puttee_Normal.png", 0.0f, 0.10f, 0.9f);
 
-            // 装备、钢盔、皮具、刀剑枪械、战损枯木写实 PBR 材质
-            SaveSolidPbrMat("Comic_Helmet_ROC_M35", urpLit, new Color(0.26f, 0.31f, 0.29f), null, 0.38f, 0.36f, 0.0f);
-            SaveSolidPbrMat("Comic_Cap_ROC_Northwest", urpLit, new Color(0.37f, 0.44f, 0.51f), $"{ComicTexDir}/PBR_WoolCloth_Normal.png", 0.0f, 0.12f, 0.6f);
-            SaveSolidPbrMat("Comic_Helmet_IJA_Type90", urpLit, new Color(0.42f, 0.39f, 0.27f), null, 0.32f, 0.30f, 0.0f);
-            SaveSolidPbrMat("Comic_Cap_IJA_Officer", urpLit, new Color(0.58f, 0.51f, 0.35f), $"{ComicTexDir}/PBR_WoolCloth_Normal.png", 0.0f, 0.14f, 0.6f);
-            SaveSolidPbrMat("Mat_1938_NeckFlap", urpLit, new Color(0.60f, 0.53f, 0.37f), $"{ComicTexDir}/PBR_WoolCloth_Normal.png", 0.0f, 0.10f, 0.6f);
-            SaveSolidPbrMat("Mat_1938_LeatherDark", urpLit, new Color(0.24f, 0.17f, 0.12f), null, 0.05f, 0.34f, 0.0f);
-            SaveSolidPbrMat("Mat_1938_LeatherRusset", urpLit, new Color(0.40f, 0.26f, 0.16f), null, 0.05f, 0.30f, 0.0f);
-            SaveSolidPbrMat("Comic_Backpack_ROC", urpLit, new Color(0.44f, 0.42f, 0.34f), $"{ComicTexDir}/PBR_WoolCloth_Normal.png", 0.0f, 0.10f, 0.7f);
-            SaveSolidPbrMat("Comic_Backpack_IJA", urpLit, new Color(0.42f, 0.28f, 0.18f), $"{ComicTexDir}/PBR_WoolCloth_Normal.png", 0.0f, 0.20f, 0.6f);
-            SaveSolidPbrMat("Mat_1938_BlanketRoll", urpLit, new Color(0.48f, 0.47f, 0.41f), $"{ComicTexDir}/PBR_WoolCloth_Normal.png", 0.0f, 0.10f, 0.7f);
-            SaveSolidPbrMat("Mat_1938_Brass", urpLit, new Color(0.66f, 0.54f, 0.28f), null, 0.72f, 0.48f, 0.0f);
+            // 装备、钢盔、皮具、刀剑枪械、战损枯木写实 PBR 材质（含 M35 左侧青天白日徽、西北军帽徽、日军昭五式牛毛背囊）
+            BakeM35HelmetWithEmblem($"{ComicTexDir}/PBR_Helmet_ROC_M35.png", 512);
+            SaveUrpPbrMat("Comic_Helmet_ROC_M35", $"{ComicTexDir}/PBR_Helmet_ROC_M35.png", null, urpLit, Vector2.one, Color.white, 0.34f, 0.34f, 0.0f);
+            BakeRocCapWithBadge($"{ComicTexDir}/PBR_Cap_ROC_NW.png", 512);
+            SaveUrpPbrMat("Comic_Cap_ROC_Northwest", $"{ComicTexDir}/PBR_Cap_ROC_NW.png", $"{ComicTexDir}/PBR_WoolCloth_Normal.png", urpLit, Vector2.one, Color.white, 0.0f, 0.12f, 0.25f);
+            SaveSolidPbrMat("Comic_Helmet_IJA_Type90", urpLit, new Color(0.45f, 0.40f, 0.28f), null, 0.32f, 0.32f, 0.0f);
+            SaveSolidPbrMat("Comic_Cap_IJA_Officer", urpLit, new Color(0.58f, 0.51f, 0.35f), null, 0.0f, 0.12f, 0.0f);
+            SaveSolidPbrMat("Mat_1938_NeckFlap", urpLit, new Color(0.62f, 0.55f, 0.39f), null, 0.0f, 0.10f, 0.0f);
+            SaveSolidPbrMat("Mat_1938_LeatherDark", urpLit, new Color(0.26f, 0.17f, 0.11f), null, 0.06f, 0.34f, 0.0f);
+            SaveSolidPbrMat("Mat_1938_LeatherRusset", urpLit, new Color(0.42f, 0.24f, 0.14f), null, 0.06f, 0.32f, 0.0f);
+            SaveSolidPbrMat("Comic_Backpack_ROC", urpLit, new Color(0.50f, 0.46f, 0.36f), null, 0.0f, 0.10f, 0.0f);
+            BakeCowhideFurTexture($"{ComicTexDir}/PBR_CowhideFur.png", 256);
+            SaveUrpPbrMat("Comic_Backpack_IJA", $"{ComicTexDir}/PBR_CowhideFur.png", null, urpLit, new Vector2(2f, 2f), Color.white, 0.0f, 0.22f, 0.0f);
+            SaveSolidPbrMat("Mat_1938_BlanketRoll", urpLit, new Color(0.54f, 0.51f, 0.42f), null, 0.0f, 0.10f, 0.0f);
+            SaveSolidPbrMat("Mat_1938_RiceRoll", urpLit, new Color(0.76f, 0.72f, 0.62f), null, 0.0f, 0.08f, 0.0f);
+            SaveSolidPbrMat("Mat_1938_DadaoScabbard", urpLit, new Color(0.32f, 0.19f, 0.12f), null, 0.05f, 0.28f, 0.0f);
+            SaveSolidPbrMat("Mat_1938_CollarRed", urpLit, new Color(0.56f, 0.16f, 0.14f), null, 0.0f, 0.12f, 0.0f);
+            SaveSolidPbrMat("Mat_1938_Aluminum", urpLit, new Color(0.56f, 0.58f, 0.57f), null, 0.62f, 0.38f, 0.0f);
+            SaveSolidPbrMat("Mat_1938_MessTinBlack", urpLit, new Color(0.14f, 0.15f, 0.15f), null, 0.48f, 0.36f, 0.0f);
+            SaveSolidPbrMat("Mat_1938_Brass", urpLit, new Color(0.70f, 0.57f, 0.28f), null, 0.74f, 0.50f, 0.0f);
             SaveSolidPbrMat("Comic_GunMetal", urpLit, new Color(0.21f, 0.23f, 0.26f), null, 0.64f, 0.44f, 0.0f);
-            SaveSolidPbrMat("Comic_BladeSteel", urpLit, new Color(0.46f, 0.50f, 0.54f), null, 0.78f, 0.58f, 0.0f);
-            SaveSolidPbrMat("Comic_RedTassel", urpLit, new Color(0.62f, 0.16f, 0.14f), $"{ComicTexDir}/PBR_WoolCloth_Normal.png", 0.0f, 0.14f, 0.4f);
-            SaveSolidPbrMat("Comic_RifleWood", urpLit, new Color(0.38f, 0.24f, 0.14f), $"{ComicTexDir}/PBR_Timber_Normal.png", 0.0f, 0.28f, 0.5f);
-            SaveSolidPbrMat("Comic_GrenadeWood", urpLit, new Color(0.52f, 0.38f, 0.22f), null, 0.0f, 0.20f, 0.0f);
+            SaveSolidPbrMat("Comic_BladeSteel", urpLit, new Color(0.50f, 0.54f, 0.58f), null, 0.80f, 0.58f, 0.0f);
+            SaveSolidPbrMat("Comic_RedTassel", urpLit, new Color(0.58f, 0.15f, 0.14f), null, 0.0f, 0.12f, 0.0f);
+            SaveSolidPbrMat("Comic_RifleWood", urpLit, new Color(0.38f, 0.23f, 0.13f), $"{ComicTexDir}/PBR_Timber_Normal.png", 0.0f, 0.28f, 0.4f);
+            SaveSolidPbrMat("Comic_GrenadeWood", urpLit, new Color(0.52f, 0.37f, 0.21f), null, 0.0f, 0.20f, 0.0f);
             SaveSolidPbrMat("Comic_DarkWindow", urpLit, new Color(0.11f, 0.12f, 0.14f), null, 0.10f, 0.22f, 0.0f);
             SaveSolidPbrMat("Mat_1938_DeadBark", urpLit, new Color(0.28f, 0.25f, 0.21f), $"{ComicTexDir}/PBR_Timber_Normal.png", 0.0f, 0.08f, 1.0f);
             SaveSolidPbrMat("Comic_FoliageGreen", urpLit, new Color(0.32f, 0.36f, 0.24f), null, 0.0f, 0.10f, 0.0f);
@@ -203,7 +212,7 @@ namespace W.Editor
             SaveSolidPbrMat("Comic_RocCanvasTent", urpLit, new Color(0.42f, 0.45f, 0.35f), $"{ComicTexDir}/PBR_Burlap_Normal.png", 0.0f, 0.10f, 0.8f);
             SaveSolidPbrMat("Comic_IjaCanvasTent", urpLit, new Color(0.56f, 0.50f, 0.38f), $"{ComicTexDir}/PBR_Burlap_Normal.png", 0.0f, 0.10f, 0.8f);
             SaveSolidPbrMat("Mat_1938_AwningStripe", urpLit, new Color(0.36f, 0.40f, 0.46f), $"{ComicTexDir}/PBR_Burlap_Normal.png", 0.0f, 0.12f, 0.6f);
-            SaveSolidPbrMat("Mat_1938_TankTrack", urpLit, new Color(0.24f, 0.23f, 0.21f), null, 0.48f, 0.30f, 0.0f);
+            SaveSolidPbrMat("Mat_1938_TankTrack", urpLit, new Color(0.24f, 0.22f, 0.19f), null, 0.46f, 0.28f, 0.0f);
 
             // 4. 基于 4.4万面写实 Survivalist 的真实 4K 法线/AO 贴图，无损重绘 1938 三套写实 PBR 军服材质！
             BakeSurvivalist1938PbrMaterials(urpLit, sb);
@@ -616,64 +625,265 @@ namespace W.Editor
         private static void BakeSurvivalist1938PbrMaterials(Shader urpLit, StringBuilder sb)
         {
             const string sTex = "Assets/ThirdParty/Characters/Survivalist/Texture";
-            // 保留原始 4K 法线贴图 + AO 贴图，仅将底色纹理按明度无损染成 1938 史料军装色；
-            // 上衣用平滑粗布斜纹法线替代针织毛衣竖条纹，保留 4K 褶皱 AO 阴影，彻底转为 1938 粗呢野战军服！
-            string shirtSrc = $"{sTex}/Top/T_Military_Shirt3_Skin1_color.png";
-            string woolNrm = $"{ComicTexDir}/PBR_WoolCloth_Normal.png";
+            Directory.CreateDirectory(UnitTexDir);
+
+            // 直接接入像素级 UV 对齐的 1938 东亚无须面孔、中山装/昭五式五扣双兜红领章军服与螺旋绑腿军裤贴图！
+            string headEastAsian = $"{UnitTexDir}/UV_1938_EastAsian_Head.jpg";
+            string headNrm = $"{sTex}/Body/T_Military_Head1_nmap.png";
+            string headAo = $"{sTex}/Body/T_Military_Head1_ao.png";
+
+            string rocTunicSrc = $"{UnitTexDir}/UV_1938_ROC_Central_Tunic.jpg";
+            string nwTunicSrc = $"{UnitTexDir}/UV_1938_ROC_NW_Tunic.jpg";
+            string putteePantsSrc = $"{UnitTexDir}/UV_1938_Puttees_Pants_Base.jpg";
             string shirtAo = $"{sTex}/Top/T_Military_Shirt3_ao.png";
-
-            string pantsSrc = $"{sTex}/Bottom/T_Military_Pants2_color_skin1.png";
-            string pantsNrm = $"{sTex}/Bottom/T_Military_Pants2_nmap.png";
             string pantsAo = $"{sTex}/Bottom/T_Military_Pants2_ao.png";
-
-            string packSrc = $"{sTex}/Equip/T_Military_Backpack1_color_skin2.png";
-            string packNrm = $"{sTex}/Equip/T_Military_Backpack1_nmap.png";
-            string packAo = $"{sTex}/Equip/T_Military_Backpack1_ao.png";
-
             string capSrc = $"{sTex}/Top/T_Military_Caps1_Skin1_color.png";
             string capNrm = $"{sTex}/Top/T_Military_Caps1_nmap.png";
             string capAo = $"{sTex}/Top/T_Military_Caps1_ao.png";
 
-            pantsSrc = FindFirstExistingTexture(pantsSrc, "T_Military_Pants2_color_skin1");
-            pantsNrm = FindFirstExistingTexture(pantsNrm, "T_Military_Pants2_nmap");
-            pantsAo = FindFirstExistingTexture(pantsAo, "T_Military_Pants2_ao");
-            packSrc = FindFirstExistingTexture(packSrc, "T_Military_Backpack1_color_skin2");
-            packNrm = FindFirstExistingTexture(packNrm, "T_Military_Backpack1_nmap");
-            packAo = FindFirstExistingTexture(packAo, "T_Military_Backpack1_ao");
+            EnsureUnitTextureImport(headEastAsian);
+            EnsureUnitTextureImport(rocTunicSrc);
+            EnsureUnitTextureImport(nwTunicSrc);
+            EnsureUnitTextureImport(putteePantsSrc);
 
-            // 国军中央军德械调整师：战尘橄榄灰绿粗呢军衣 + 深棕绿军裤 + 暖灰帆布背包
-            BakeRetintedCloth(shirtSrc, $"{ComicTexDir}/Surv1938_ROC_Central_Shirt.png", new Color(0.26f, 0.30f, 0.20f), new Color(0.54f, 0.59f, 0.42f), smoothKnit: true);
-            BakeRetintedCloth(pantsSrc, $"{ComicTexDir}/Surv1938_ROC_Central_Pants.png", new Color(0.20f, 0.22f, 0.16f), new Color(0.42f, 0.45f, 0.33f), smoothKnit: false);
-            BakeRetintedCloth(packSrc, $"{ComicTexDir}/Surv1938_ROC_Central_Pack.png", new Color(0.28f, 0.26f, 0.20f), new Color(0.60f, 0.56f, 0.44f), smoothKnit: false);
-            SaveSurvivalistPbrMat("Mat_Surv1938_ROC_Central_Shirt", $"{ComicTexDir}/Surv1938_ROC_Central_Shirt.png", woolNrm, shirtAo, urpLit, 0.12f, normalTiling: 4f);
-            SaveSurvivalistPbrMat("Mat_Surv1938_ROC_Central_Pants", $"{ComicTexDir}/Surv1938_ROC_Central_Pants.png", pantsNrm, pantsAo, urpLit, 0.10f);
-            SaveSurvivalistPbrMat("Mat_Surv1938_ROC_Central_Pack", $"{ComicTexDir}/Surv1938_ROC_Central_Pack.png", packNrm, packAo, urpLit, 0.14f);
+            // 从 UV 锁定的 1938 军服与绑腿原图直接烘焙高精切线法线贴图（真实纽扣/风琴口袋/车缝线/绑腿层叠凹凸，彻底根除毛衣斜纹！）
+            string rocTunicNrm = $"{ComicTexDir}/UV_1938_ROC_Central_Tunic_Nrm.png";
+            string nwTunicNrm = $"{ComicTexDir}/UV_1938_ROC_NW_Tunic_Nrm.png";
+            string ijaTunicAlb = $"{ComicTexDir}/UV_1938_IJA_Seya_Tunic.png";
+            string ijaTunicNrm = $"{ComicTexDir}/UV_1938_IJA_Seya_Tunic_Nrm.png";
+            string putteeNrm = $"{ComicTexDir}/UV_1938_Puttees_Pants_Nrm.png";
 
-            // 西北军第31师大刀敢死队：日晒战尘灰蓝布军装 + 深灰蓝军裤 + 灰蓝布军帽
-            BakeRetintedCloth(shirtSrc, $"{ComicTexDir}/Surv1938_ROC_NW_Shirt.png", new Color(0.22f, 0.28f, 0.34f), new Color(0.50f, 0.59f, 0.67f), smoothKnit: true);
-            BakeRetintedCloth(pantsSrc, $"{ComicTexDir}/Surv1938_ROC_NW_Pants.png", new Color(0.17f, 0.21f, 0.26f), new Color(0.38f, 0.45f, 0.52f), smoothKnit: false);
-            BakeRetintedCloth(capSrc, $"{ComicTexDir}/Surv1938_ROC_NW_Cap.png", new Color(0.22f, 0.27f, 0.33f), new Color(0.50f, 0.58f, 0.66f), smoothKnit: false);
-            SaveSurvivalistPbrMat("Mat_Surv1938_ROC_NW_Shirt", $"{ComicTexDir}/Surv1938_ROC_NW_Shirt.png", woolNrm, shirtAo, urpLit, 0.12f, normalTiling: 4f);
-            SaveSurvivalistPbrMat("Mat_Surv1938_ROC_NW_Pants", $"{ComicTexDir}/Surv1938_ROC_NW_Pants.png", pantsNrm, pantsAo, urpLit, 0.10f);
-            SaveSurvivalistPbrMat("Mat_Surv1938_ROC_NW_Cap", $"{ComicTexDir}/Surv1938_ROC_NW_Cap.png", capNrm, capAo, urpLit, 0.12f);
+            BakeNormalFromAlbedo(rocTunicSrc, rocTunicNrm, 1024, 2.2f);
+            BakeNormalFromAlbedo(nwTunicSrc, nwTunicNrm, 1024, 2.2f);
+            BakeIjaShowaTunicFromRoc(rocTunicSrc, ijaTunicAlb, 1024);
+            BakeNormalFromAlbedo(ijaTunicAlb, ijaTunicNrm, 1024, 2.2f);
+            BakeNormalFromAlbedo(putteePantsSrc, putteeNrm, 1024, 2.4f);
 
-            // 侵华日军濑谷支队：战尘昭五/九八式土黄军衣 + 偏深茶褐军裤 + 棕褐牛皮背囊 + 土黄军官略帽
-            BakeRetintedCloth(shirtSrc, $"{ComicTexDir}/Surv1938_IJA_Shirt.png", new Color(0.38f, 0.33f, 0.22f), new Color(0.74f, 0.66f, 0.48f), smoothKnit: true);
-            BakeRetintedCloth(pantsSrc, $"{ComicTexDir}/Surv1938_IJA_Pants.png", new Color(0.26f, 0.22f, 0.15f), new Color(0.55f, 0.48f, 0.34f), smoothKnit: false);
-            BakeRetintedCloth(packSrc, $"{ComicTexDir}/Surv1938_IJA_Pack.png", new Color(0.22f, 0.14f, 0.09f), new Color(0.52f, 0.36f, 0.23f), smoothKnit: false);
-            BakeRetintedCloth(capSrc, $"{ComicTexDir}/Surv1938_IJA_Cap.png", new Color(0.35f, 0.30f, 0.20f), new Color(0.72f, 0.64f, 0.46f), smoothKnit: false);
-            SaveSurvivalistPbrMat("Mat_Surv1938_IJA_Shirt", $"{ComicTexDir}/Surv1938_IJA_Shirt.png", woolNrm, shirtAo, urpLit, 0.12f, normalTiling: 4f);
-            SaveSurvivalistPbrMat("Mat_Surv1938_IJA_Pants", $"{ComicTexDir}/Surv1938_IJA_Pants.png", pantsNrm, pantsAo, urpLit, 0.10f);
-            SaveSurvivalistPbrMat("Mat_Surv1938_IJA_Pack", $"{ComicTexDir}/Surv1938_IJA_Pack.png", packNrm, packAo, urpLit, 0.20f);
-            SaveSurvivalistPbrMat("Mat_Surv1938_IJA_Cap", $"{ComicTexDir}/Surv1938_IJA_Cap.png", capNrm, capAo, urpLit, 0.12f);
+            // 三阵营 1938 螺旋绑腿军裤（保留布纹与螺旋绑腿层次，彻底消除黑色战术护膝！）
+            string rocPantsOut = $"{ComicTexDir}/Surv1938_ROC_Central_Pants.png";
+            string nwPantsOut = $"{ComicTexDir}/Surv1938_ROC_NW_Pants.png";
+            string ijaPantsOut = $"{ComicTexDir}/Surv1938_IJA_Pants.png";
+            BakeTintedPutteePants(putteePantsSrc, rocPantsOut, new Color(0.68f, 0.66f, 0.50f));
+            BakeTintedPutteePants(putteePantsSrc, nwPantsOut, new Color(0.55f, 0.63f, 0.71f));
+            BakeTintedPutteePants(putteePantsSrc, ijaPantsOut, new Color(0.84f, 0.74f, 0.54f));
 
-            // 将 Survivalist 头部、眼睛、双手、军靴也拷贝一份标准 URP Lit 写实材质（零 Shader 警告！）
-            CloneToStandardUrpLit("Assets/ThirdParty/Characters/Survivalist/Materials URP/URP_Head1.mat", "Mat_Surv1938_Head", urpLit, 0.24f);
+            // 1. 国军中央军德械调整师
+            SaveSurvivalistPbrMat("Mat_Surv1938_ROC_Central_Shirt", rocTunicSrc, rocTunicNrm, shirtAo, urpLit, 0.11f, 1.0f, 0.75f);
+            SaveSurvivalistPbrMat("Mat_Surv1938_ROC_Central_Pants", rocPantsOut, putteeNrm, pantsAo, urpLit, 0.10f, 1.0f, 0.85f);
+            SaveSolidPbrMat("Mat_Surv1938_ROC_Central_Pack", urpLit, new Color(0.49f, 0.45f, 0.35f), null, 0.0f, 0.10f, 0.0f);
+
+            // 2. 西北军第31师大刀队
+            SaveSurvivalistPbrMat("Mat_Surv1938_ROC_NW_Shirt", nwTunicSrc, nwTunicNrm, shirtAo, urpLit, 0.11f, 1.0f, 0.75f);
+            SaveSurvivalistPbrMat("Mat_Surv1938_ROC_NW_Pants", nwPantsOut, putteeNrm, pantsAo, urpLit, 0.10f, 1.0f, 0.85f);
+            BakeRetintedCloth(capSrc, $"{ComicTexDir}/Surv1938_ROC_NW_Cap.png", new Color(0.24f, 0.29f, 0.35f), new Color(0.52f, 0.60f, 0.68f), smoothKnit: false);
+            SaveSurvivalistPbrMat("Mat_Surv1938_ROC_NW_Cap", $"{ComicTexDir}/Surv1938_ROC_NW_Cap.png", capNrm, capAo, urpLit, 0.12f, 1.0f, 0.6f);
+
+            // 3. 侵华日军第10师团濑谷支队
+            SaveSurvivalistPbrMat("Mat_Surv1938_IJA_Shirt", ijaTunicAlb, ijaTunicNrm, shirtAo, urpLit, 0.11f, 1.0f, 0.75f);
+            SaveSurvivalistPbrMat("Mat_Surv1938_IJA_Pants", ijaPantsOut, putteeNrm, pantsAo, urpLit, 0.10f, 1.0f, 0.85f);
+            SaveUrpPbrMat("Mat_Surv1938_IJA_Pack", $"{ComicTexDir}/PBR_CowhideFur.png", null, urpLit, new Vector2(2f, 2f), Color.white, 0.0f, 0.22f, 0.0f);
+            BakeRetintedCloth(capSrc, $"{ComicTexDir}/Surv1938_IJA_Cap.png", new Color(0.36f, 0.31f, 0.21f), new Color(0.74f, 0.66f, 0.48f), smoothKnit: false);
+            SaveSurvivalistPbrMat("Mat_Surv1938_IJA_Cap", $"{ComicTexDir}/Surv1938_IJA_Cap.png", capNrm, capAo, urpLit, 0.12f, 1.0f, 0.6f);
+
+            // 4. 东亚无须青年士兵头部（彻底移除西方大胡子！）、真实眼睛、战尘双手、棕褐军靴
+            if (File.Exists(headEastAsian))
+            {
+                SaveSurvivalistPbrMat("Mat_Surv1938_Head", headEastAsian, headNrm, headAo, urpLit, 0.22f, 1.0f, 0.55f);
+            }
+            else
+            {
+                CloneToStandardUrpLit("Assets/ThirdParty/Characters/Survivalist/Materials URP/URP_Head1.mat", "Mat_Surv1938_Head", urpLit, 0.22f);
+            }
             CloneToStandardUrpLit("Assets/ThirdParty/Characters/Survivalist/Materials URP/URP_Eyes1.mat", "Mat_Surv1938_Eyes", urpLit, 0.72f);
             CloneToStandardUrpLit("Assets/ThirdParty/Characters/Survivalist/Materials URP/URP_Hands1_Skin1.mat", "Mat_Surv1938_Hands", urpLit, 0.22f);
-            CloneToStandardUrpLit("Assets/ThirdParty/Characters/Survivalist/Materials URP/URP_Boots3_Skin1.mat", "Mat_Surv1938_Boots", urpLit, 0.28f);
+            CloneToStandardUrpLit("Assets/ThirdParty/Characters/Survivalist/Materials URP/URP_Boots3_Skin1.mat", "Mat_Surv1938_Boots", urpLit, 0.26f);
 
-            sb.AppendLine("Survivalist1938_PBR=Ready");
+            sb.AppendLine("1938_UVLocked_EastAsian_Uniforms_PBR=Ready");
+        }
+
+        private static void EnsureUnitTextureImport(string path)
+        {
+            if (!File.Exists(path)) return;
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            if (AssetImporter.GetAtPath(path) is TextureImporter ti)
+            {
+                ti.textureType = TextureImporterType.Default;
+                ti.maxTextureSize = 2048;
+                ti.anisoLevel = 8;
+                ti.SaveAndReimport();
+            }
+        }
+
+        private static void BakeNormalFromAlbedo(string srcPath, string outNrmPath, int size, float strength)
+        {
+            var src = LoadReadableTexture(srcPath);
+            if (src == null) return;
+            var height = new float[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                float v = y / (float)(size - 1);
+                for (int x = 0; x < size; x++)
+                {
+                    Color c = src.GetPixelBilinear(x / (float)(size - 1), v);
+                    height[y * size + x] = c.r * 0.299f + c.g * 0.587f + c.b * 0.114f;
+                }
+            }
+            UnityEngine.Object.DestroyImmediate(src);
+            WriteNormalMapFromHeight(outNrmPath, size, size, height, strength);
+        }
+
+        private static void BakeIjaShowaTunicFromRoc(string rocTunicPath, string outPath, int size)
+        {
+            var src = LoadReadableTexture(rocTunicPath);
+            if (src == null) return;
+            var pixels = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                float v = y / (float)(size - 1);
+                for (int x = 0; x < size; x++)
+                {
+                    Color c = src.GetPixelBilinear(x / (float)(size - 1), v);
+                    // 保留红领章的鲜红特征，将橄榄灰绿军衣暖化为 1938 昭和五式/九八式土黄茶褐呢布！
+                    bool isRedCollar = (c.r > c.g * 1.25f && c.r > c.b * 1.30f);
+                    if (isRedCollar)
+                    {
+                        pixels[y * size + x] = new Color(Mathf.Clamp01(c.r * 1.12f), c.g * 0.88f, c.b * 0.85f, 1f);
+                    }
+                    else
+                    {
+                        float lum = c.r * 0.299f + c.g * 0.587f + c.b * 0.114f;
+                        Color ochre = new Color(lum * 1.24f, lum * 1.07f, lum * 0.72f, 1f);
+                        pixels[y * size + x] = Color.Lerp(c, ochre, 0.82f);
+                    }
+                }
+            }
+            UnityEngine.Object.DestroyImmediate(src);
+            WritePngAndImport(outPath, size, size, pixels, isNormal: false);
+        }
+
+        private static void BakeTintedPutteePants(string basePath, string outPath, Color clothTint)
+        {
+            var src = LoadReadableTexture(basePath);
+            if (src == null) return;
+            int size = 1024;
+            var pixels = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                float v = y / (float)(size - 1);
+                for (int x = 0; x < size; x++)
+                {
+                    Color c = src.GetPixelBilinear(x / (float)(size - 1), v);
+                    // 保留腰带棕色皮革区域，其余裤腿与螺旋绑腿全部自然染成对应阵营军装色
+                    bool isBelt = (c.r > c.b * 1.35f && c.r > 0.24f && c.g < c.r * 0.85f && v > 0.70f);
+                    if (isBelt)
+                    {
+                        pixels[y * size + x] = c;
+                    }
+                    else
+                    {
+                        float lum = Mathf.Clamp01((c.r * 0.299f + c.g * 0.587f + c.b * 0.114f) * 1.35f);
+                        pixels[y * size + x] = new Color(lum * clothTint.r, lum * clothTint.g, lum * clothTint.b, 1f);
+                    }
+                }
+            }
+            UnityEngine.Object.DestroyImmediate(src);
+            WritePngAndImport(outPath, size, size, pixels, isNormal: false);
+        }
+
+        private static void BakeM35HelmetWithEmblem(string outPath, int size)
+        {
+            var pixels = new Color[size * size];
+            Color baseSteel = new Color(0.28f, 0.32f, 0.26f);
+            Color wearSteel = new Color(0.39f, 0.42f, 0.35f);
+            Color kmtBlue = new Color(0.11f, 0.22f, 0.46f);
+            Color kmtWhite = new Color(0.88f, 0.87f, 0.82f);
+
+            for (int y = 0; y < size; y++)
+            {
+                float v = y / (float)(size - 1); // 0=顶 1=底沿
+                for (int x = 0; x < size; x++)
+                {
+                    float u = x / (float)(size - 1); // u=0.75 为头盔左侧（-X）
+                    float n = Mathf.PerlinNoise(u * 16f + 2f, v * 16f + 4f) * 0.6f + Mathf.PerlinNoise(u * 42f, v * 42f) * 0.4f;
+                    Color c = Color.Lerp(baseSteel, wearSteel, Mathf.SmoothStep(0.35f, 0.85f, n) * 0.55f);
+                    // 边缘轻度灰尘与金属磨白
+                    float rimDust = Mathf.SmoothStep(0.78f, 0.98f, v) * 0.22f;
+                    c = Color.Lerp(c, new Color(0.54f, 0.50f, 0.43f), rimDust);
+
+                    // 左侧精确压印 12 道光芒青天白日徽（u=0.75, v=0.60）
+                    float du = (u - 0.75f) * 2.2f;
+                    float dv = (v - 0.60f) * 1.15f;
+                    float r = Mathf.Sqrt(du * du + dv * dv);
+                    if (r < 0.095f)
+                    {
+                        c = kmtBlue;
+                        float ang = Mathf.Atan2(dv, du);
+                        float rayWave = Mathf.Abs(Mathf.Cos(ang * 6f));
+                        float rayTip = 0.044f + Mathf.Pow(rayWave, 2.2f) * 0.040f;
+                        if (r < 0.036f || (r >= 0.042f && r <= rayTip))
+                        {
+                            c = kmtWhite;
+                        }
+                        // 徽章轻微战尘做旧
+                        c = Color.Lerp(c, wearSteel, 0.16f * n);
+                    }
+                    c.a = 1f;
+                    pixels[y * size + x] = c;
+                }
+            }
+            WritePngAndImport(outPath, size, size, pixels, isNormal: false);
+        }
+
+        private static void BakeRocCapWithBadge(string outPath, int size)
+        {
+            var pixels = new Color[size * size];
+            Color capDark = new Color(0.30f, 0.37f, 0.44f);
+            Color capLight = new Color(0.45f, 0.53f, 0.60f);
+            Color kmtBlue = new Color(0.12f, 0.24f, 0.50f);
+            Color kmtWhite = new Color(0.88f, 0.87f, 0.82f);
+            for (int y = 0; y < size; y++)
+            {
+                float v = y / (float)(size - 1);
+                for (int x = 0; x < size; x++)
+                {
+                    float u = x / (float)(size - 1);
+                    float n = Mathf.PerlinNoise(u * 20f, v * 20f);
+                    Color c = Color.Lerp(capDark, capLight, n * 0.65f);
+                    // 正前方居中（u=0 或 u=1, v=0.55）绘青天白日圆帽徽
+                    float duRaw = Mathf.Min(u, 1f - u);
+                    float du = duRaw * 2.4f;
+                    float dv = (v - 0.56f) * 1.1f;
+                    float r = Mathf.Sqrt(du * du + dv * dv);
+                    if (r < 0.088f)
+                    {
+                        c = kmtBlue;
+                        if (r < 0.045f) c = kmtWhite;
+                    }
+                    c.a = 1f;
+                    pixels[y * size + x] = c;
+                }
+            }
+            WritePngAndImport(outPath, size, size, pixels, isNormal: false);
+        }
+
+        private static void BakeCowhideFurTexture(string outPath, int size)
+        {
+            var pixels = new Color[size * size];
+            Color darkFur = new Color(0.24f, 0.14f, 0.08f);
+            Color warmFur = new Color(0.48f, 0.30f, 0.17f);
+            for (int y = 0; y < size; y++)
+            {
+                float v = y / (float)(size - 1);
+                for (int x = 0; x < size; x++)
+                {
+                    float u = x / (float)(size - 1);
+                    float streak = Mathf.PerlinNoise(u * 48f, v * 10f) * 0.65f + Mathf.PerlinNoise(u * 14f, v * 6f) * 0.35f;
+                    Color c = Color.Lerp(darkFur, warmFur, streak);
+                    c.a = 1f;
+                    pixels[y * size + x] = c;
+                }
+            }
+            WritePngAndImport(outPath, size, size, pixels, isNormal: false);
         }
 
         private static void UpgradeImportedRealisticPbrAssets(Shader urpLit)
@@ -806,9 +1016,9 @@ namespace W.Editor
             WritePngAndImport(outPath, size, size, pixels, isNormal: false);
         }
 
-        private static void SaveSurvivalistPbrMat(string matName, string albedoPath, string normalPath, string aoPath, Shader urpLit, float smoothness, float normalTiling = 1f)
+        private static void SaveSurvivalistPbrMat(string matName, string albedoPath, string normalPath, string aoPath, Shader urpLit, float smoothness, float normalTiling = 1f, float bumpScale = 0.85f)
         {
-            var mat = SaveUrpPbrMat(matName, albedoPath, normalPath, urpLit, Vector2.one, Color.white, 0f, smoothness, normalTiling > 1.5f ? 0.55f : 1.0f);
+            var mat = SaveUrpPbrMat(matName, albedoPath, normalPath, urpLit, Vector2.one, Color.white, 0f, smoothness, bumpScale);
             if (normalTiling > 1.01f && mat.HasProperty("_BumpMap"))
             {
                 mat.SetTextureScale("_BumpMap", new Vector2(normalTiling, normalTiling));
@@ -817,7 +1027,7 @@ namespace W.Editor
             if (ao != null)
             {
                 mat.SetTexture("_OcclusionMap", ao);
-                mat.SetFloat("_OcclusionStrength", 0.85f);
+                mat.SetFloat("_OcclusionStrength", 0.72f);
                 EditorUtility.SetDirty(mat);
             }
         }
@@ -951,17 +1161,17 @@ namespace W.Editor
             adj.colorFilter.Override(new Color(1.0f, 0.985f, 0.955f, 1f));
 
             if (!profile.TryGet(out WhiteBalance wb)) wb = profile.Add<WhiteBalance>(true);
-            wb.temperature.Override(6f);
-            wb.tint.Override(1f);
+            wb.temperature.Override(11f);
+            wb.tint.Override(2f);
 
             if (!profile.TryGet(out Bloom bloom)) bloom = profile.Add<Bloom>(true);
-            bloom.threshold.Override(1.15f);
-            bloom.intensity.Override(0.14f);
-            bloom.scatter.Override(0.55f);
+            bloom.threshold.Override(1.05f);
+            bloom.intensity.Override(0.24f);
+            bloom.scatter.Override(0.62f);
 
             if (!profile.TryGet(out Vignette vig)) vig = profile.Add<Vignette>(true);
-            vig.intensity.Override(0.14f);
-            vig.smoothness.Override(0.45f);
+            vig.intensity.Override(0.18f);
+            vig.smoothness.Override(0.48f);
 
             EditorUtility.SetDirty(profile);
         }

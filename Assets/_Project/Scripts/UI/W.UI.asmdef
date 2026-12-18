@@ -4,7 +4,10 @@
     "references": [
         "W.Core",
         "W.Simulation",
-        "Unity.Localization"
+        "W.Presentation",
+        "Unity.InputSystem",
+        "Unity.Localization",
+        "Unity.Mathematics"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

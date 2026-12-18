@@ -14,7 +14,12 @@ namespace W.Core
     {
         // 环境基调
         public static readonly Color TrenchEarth = FromHex(0x5E, 0x56, 0x4B);
+        public static readonly Color CobbleRoad = FromHex(0x6D, 0x67, 0x5C);
+        public static readonly Color CanalWater = FromHex(0x36, 0x4C, 0x54);
         public static readonly Color BrickRubble = FromHex(0x47, 0x4B, 0x4E);
+        public static readonly Color SandbagTan = FromHex(0x8C, 0x7D, 0x62);
+        public static readonly Color TileRoof = FromHex(0x3A, 0x3D, 0x42);
+        public static readonly Color TimberWood = FromHex(0x54, 0x40, 0x30);
         public static readonly Color GunsmokeShadow = FromHex(0x24, 0x28, 0x2E);
 
         // 光影与渐变环境光
@@ -25,14 +30,19 @@ namespace W.Core
 
         // 阵营识别色
         public static readonly Color NationalistOlive = FromHex(0x5A, 0x6E, 0x58);
+        public static readonly Color NationalistHelmet = FromHex(0x3C, 0x4A, 0x3E);
         public static readonly Color EighthRouteSlate = FromHex(0x5E, 0x6B, 0x75);
-        public static readonly Color ImperialKhaki = FromHex(0x7C, 0x6D, 0x4F);
+        public static readonly Color ImperialKhaki = FromHex(0x8A, 0x78, 0x55);
+        public static readonly Color ImperialArmor = FromHex(0x6C, 0x5F, 0x45);
+        public static readonly Color NeutralBanner = FromHex(0x9A, 0x95, 0x8A);
 
         // 高对比战术指示强调色
         public static readonly Color TracerAccent = FromHex(0xE8, 0x83, 0x2A);
+        public static readonly Color SelectionGold = FromHex(0xF2, 0xC1, 0x4E);
         public static readonly Color CoverHeavyGreen = FromHex(0x4F, 0xA8, 0x66);
         public static readonly Color CoverLightYellow = FromHex(0xD9, 0xB2, 0x3B);
         public static readonly Color PinnedDangerRed = FromHex(0xC9, 0x3B, 0x3B);
+        public static readonly Color SupplyCyan = FromHex(0x5C, 0xA8, 0xB8);
 
         private static Color FromHex(byte r, byte g, byte b)
         {

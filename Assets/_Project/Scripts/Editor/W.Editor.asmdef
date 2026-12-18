@@ -4,7 +4,13 @@
     "references": [
         "W.Core",
         "W.Simulation",
-        "W.Presentation"
+        "W.Presentation",
+        "W.UI",
+        "Unity.AI.Navigation",
+        "Unity.Cinemachine",
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [
         "Editor"

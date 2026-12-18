@@ -6,7 +6,8 @@
         "W.Simulation",
         "Unity.AI.Navigation",
         "Unity.Cinemachine",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "Unity.Mathematics"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

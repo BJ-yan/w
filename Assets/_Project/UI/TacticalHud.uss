@@ -1,0 +1,622 @@
+:root {
+    --bg-scrim: rgba(24, 28, 34, 0.72);
+    --bg-panel: rgba(30, 35, 42, 0.90);
+    --bg-card: rgba(42, 48, 56, 0.92);
+    --bg-card-hover: rgba(58, 66, 76, 0.96);
+    --bg-card-active: rgba(74, 88, 72, 0.96);
+    --border-subtle: rgba(154, 149, 138, 0.38);
+    --border-gold: rgb(242, 193, 78);
+    --text-primary: rgb(242, 236, 224);
+    --text-muted: rgb(206, 200, 188);
+    --roc-green: rgb(79, 168, 102);
+    --ija-red: rgb(201, 59, 59);
+    --warn-yellow: rgb(217, 178, 59);
+    --accent-orange: rgb(232, 131, 42);
+    --supply-cyan: rgb(92, 168, 184);
+    --neutral-gray: rgb(138, 134, 126);
+}
+
+.screen-root {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    color: var(--text-primary);
+}
+
+.hidden {
+    display: none;
+}
+
+/* ================= 标题界面（活态战场背景） ================= */
+.title-overlay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    justify-content: center;
+    align-items: center;
+    background-color: rgba(24, 28, 34, 0.42);
+}
+
+.title-card {
+    background-color: rgba(26, 30, 36, 0.84);
+    border-top-width: 2px;
+    border-bottom-width: 2px;
+    border-left-width: 2px;
+    border-right-width: 2px;
+    border-top-color: var(--border-gold);
+    border-bottom-color: var(--border-subtle);
+    border-left-color: var(--border-subtle);
+    border-right-color: var(--border-subtle);
+    border-top-left-radius: 4px;
+    border-top-right-radius: 4px;
+    border-bottom-left-radius: 4px;
+    border-bottom-right-radius: 4px;
+    padding-top: 32px;
+    padding-bottom: 32px;
+    padding-left: 48px;
+    padding-right: 48px;
+    align-items: center;
+    min-width: 560px;
+}
+
+.title-eyebrow {
+    font-size: 14px;
+    letter-spacing: 4px;
+    color: var(--border-gold);
+    margin-bottom: 8px;
+}
+
+.title-main {
+    font-size: 46px;
+    -unity-font-style: bold;
+    color: var(--text-primary);
+    margin-bottom: 10px;
+}
+
+.title-sub {
+    font-size: 16px;
+    color: var(--text-muted);
+    margin-bottom: 24px;
+}
+
+.title-hints {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 18px;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    max-width: 480px;
+}
+
+.primary-btn {
+    background-color: var(--accent-orange);
+    color: rgb(24, 24, 24);
+    font-size: 18px;
+    -unity-font-style: bold;
+    padding-top: 12px;
+    padding-bottom: 12px;
+    padding-left: 36px;
+    padding-right: 36px;
+    border-top-width: 1px;
+    border-bottom-width: 2px;
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-color: var(--border-gold);
+    border-bottom-color: rgba(0, 0, 0, 0.5);
+    border-left-color: var(--border-gold);
+    border-right-color: var(--border-gold);
+    border-top-left-radius: 3px;
+    border-top-right-radius: 3px;
+    border-bottom-left-radius: 3px;
+    border-bottom-right-radius: 3px;
+    transition-property: background-color, scale;
+    transition-duration: 0.14s;
+}
+
+.primary-btn:hover {
+    background-color: var(--border-gold);
+    scale: 1.03 1.03;
+}
+
+.primary-btn:active {
+    scale: 0.98 0.98;
+}
+
+.secondary-btn {
+    background-color: var(--bg-card);
+    color: var(--text-primary);
+    font-size: 15px;
+    -unity-font-style: bold;
+    padding-top: 9px;
+    padding-bottom: 9px;
+    padding-left: 20px;
+    padding-right: 20px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-color: var(--border-subtle);
+    border-bottom-color: var(--border-subtle);
+    border-left-color: var(--border-subtle);
+    border-right-color: var(--border-subtle);
+    border-top-left-radius: 3px;
+    border-top-right-radius: 3px;
+    border-bottom-left-radius: 3px;
+    border-bottom-right-radius: 3px;
+    transition-property: background-color;
+    transition-duration: 0.12s;
+}
+
+.secondary-btn:hover {
+    background-color: var(--bg-card-hover);
+    border-top-color: var(--border-gold);
+    border-bottom-color: var(--border-gold);
+    border-left-color: var(--border-gold);
+    border-right-color: var(--border-gold);
+}
+
+/* ================= 战局 HUD ================= */
+.hud-root {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    justify-content: space-between;
+    padding-top: 16px;
+    padding-bottom: 16px;
+    padding-left: 20px;
+    padding-right: 20px;
+}
+
+.top-bar-wrapper {
+    align-items: center;
+}
+
+.top-bar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    background-color: var(--bg-panel);
+    border-top-width: 1px;
+    border-bottom-width: 2px;
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-color: var(--border-subtle);
+    border-bottom-color: rgba(0, 0, 0, 0.6);
+    border-left-color: var(--border-subtle);
+    border-right-color: var(--border-subtle);
+    border-top-left-radius: 4px;
+    border-top-right-radius: 4px;
+    border-bottom-left-radius: 4px;
+    border-bottom-right-radius: 4px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    padding-left: 16px;
+    padding-right: 16px;
+    min-width: 820px;
+}
+
+.ticket-block {
+    width: 210px;
+}
+
+.ticket-header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 4px;
+}
+
+.ticket-label {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.ticket-value-roc {
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: var(--roc-green);
+}
+
+.ticket-value-ija {
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: var(--ija-red);
+}
+
+.bar-track {
+    height: 8px;
+    background-color: rgba(15, 18, 22, 0.9);
+    border-top-left-radius: 2px;
+    border-top-right-radius: 2px;
+    border-bottom-left-radius: 2px;
+    border-bottom-right-radius: 2px;
+    overflow: hidden;
+}
+
+.bar-fill-roc {
+    height: 100%;
+    width: 100%;
+    background-color: var(--roc-green);
+}
+
+.bar-fill-ija {
+    height: 100%;
+    width: 100%;
+    background-color: var(--ija-red);
+}
+
+.sector-center {
+    flex-direction: row;
+    align-items: center;
+}
+
+.sector-pill {
+    padding-top: 4px;
+    padding-bottom: 4px;
+    padding-left: 10px;
+    padding-right: 10px;
+    margin-left: 4px;
+    margin-right: 4px;
+    background-color: var(--bg-card);
+    border-top-width: 2px;
+    border-bottom-width: 1px;
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-color: var(--neutral-gray);
+    border-bottom-color: var(--border-subtle);
+    border-left-color: var(--border-subtle);
+    border-right-color: var(--border-subtle);
+    border-top-left-radius: 3px;
+    border-top-right-radius: 3px;
+    border-bottom-left-radius: 3px;
+    border-bottom-right-radius: 3px;
+    font-size: 13px;
+    -unity-font-style: bold;
+}
+
+.sector-pill-roc {
+    border-top-color: var(--roc-green);
+    color: var(--roc-green);
+}
+
+.sector-pill-ija {
+    border-top-color: var(--ija-red);
+    color: var(--ija-red);
+}
+
+.match-timer {
+    font-size: 15px;
+    -unity-font-style: bold;
+    color: var(--border-gold);
+    margin-left: 10px;
+    margin-right: 10px;
+    min-width: 56px;
+    -unity-text-align: middle-center;
+}
+
+.pause-mini-btn {
+    padding-top: 4px;
+    padding-bottom: 4px;
+    padding-left: 10px;
+    padding-right: 10px;
+    font-size: 13px;
+}
+
+.combat-feed {
+    margin-top: 8px;
+    padding-top: 5px;
+    padding-bottom: 5px;
+    padding-left: 16px;
+    padding-right: 16px;
+    background-color: rgba(26, 30, 36, 0.82);
+    border-left-width: 3px;
+    border-left-color: var(--accent-orange);
+    font-size: 14px;
+    color: var(--text-primary);
+}
+
+/* ================= 底部三联战术指挥坞 ================= */
+.bottom-dock {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-end;
+}
+
+.dock-panel {
+    background-color: var(--bg-panel);
+    border-top-width: 2px;
+    border-bottom-width: 1px;
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-color: var(--border-subtle);
+    border-bottom-color: rgba(0, 0, 0, 0.7);
+    border-left-color: var(--border-subtle);
+    border-right-color: var(--border-subtle);
+    border-top-left-radius: 4px;
+    border-top-right-radius: 4px;
+    border-bottom-left-radius: 4px;
+    border-bottom-right-radius: 4px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    padding-left: 12px;
+    padding-right: 12px;
+}
+
+.panel-heading {
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: var(--border-gold);
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+}
+
+.roster-panel {
+    width: 396px;
+}
+
+.roster-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.squad-card {
+    width: 176px;
+    margin-left: 0;
+    margin-right: 6px;
+    margin-bottom: 6px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    padding-left: 8px;
+    padding-right: 8px;
+    background-color: var(--bg-card);
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-width: 3px;
+    border-right-width: 1px;
+    border-top-color: var(--border-subtle);
+    border-bottom-color: var(--border-subtle);
+    border-left-color: var(--roc-green);
+    border-right-color: var(--border-subtle);
+    border-top-left-radius: 3px;
+    border-top-right-radius: 3px;
+    border-bottom-left-radius: 3px;
+    border-bottom-right-radius: 3px;
+    align-items: flex-start;
+    transition-property: background-color;
+    transition-duration: 0.1s;
+}
+
+.squad-card:hover {
+    background-color: var(--bg-card-hover);
+}
+
+.squad-card-selected {
+    background-color: var(--bg-card-active);
+    border-top-color: var(--border-gold);
+    border-bottom-color: var(--border-gold);
+    border-left-color: var(--border-gold);
+    border-right-color: var(--border-gold);
+}
+
+.squad-card-title {
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: var(--text-primary);
+}
+
+.squad-card-meta {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+.selection-panel {
+    flex-grow: 1;
+    margin-left: 12px;
+    margin-right: 12px;
+    min-width: 340px;
+}
+
+.selected-title {
+    font-size: 17px;
+    -unity-font-style: bold;
+    color: var(--text-primary);
+}
+
+.selected-weapon {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 2px;
+    margin-bottom: 6px;
+}
+
+.selected-status-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+
+.status-badge {
+    font-size: 12px;
+    -unity-font-style: bold;
+    padding-top: 3px;
+    padding-bottom: 3px;
+    padding-left: 8px;
+    padding-right: 8px;
+    margin-right: 6px;
+    margin-bottom: 4px;
+    background-color: rgba(18, 22, 26, 0.85);
+    border-top-left-radius: 2px;
+    border-top-right-radius: 2px;
+    border-bottom-left-radius: 2px;
+    border-bottom-right-radius: 2px;
+}
+
+.order-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.order-btn {
+    padding-top: 6px;
+    padding-bottom: 6px;
+    padding-left: 10px;
+    padding-right: 10px;
+    margin-right: 6px;
+    margin-bottom: 4px;
+    font-size: 13px;
+}
+
+.order-btn-armed {
+    background-color: var(--accent-orange);
+    color: rgb(20, 20, 20);
+}
+
+.reinforce-panel {
+    width: 364px;
+}
+
+.cp-row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 6px;
+}
+
+.cp-value {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: var(--supply-cyan);
+}
+
+.callin-grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.callin-btn {
+    width: 160px;
+    margin-left: 0;
+    margin-right: 6px;
+    margin-bottom: 6px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    padding-left: 8px;
+    padding-right: 8px;
+    font-size: 12px;
+    -unity-text-align: middle-left;
+}
+
+/* ================= 框选矩形 ================= */
+.selection-box {
+    position: absolute;
+    background-color: rgba(242, 193, 78, 0.16);
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-color: var(--border-gold);
+    border-bottom-color: var(--border-gold);
+    border-left-color: var(--border-gold);
+    border-right-color: var(--border-gold);
+}
+
+/* ================= 暂停与结算弹窗 ================= */
+.modal-overlay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--bg-scrim);
+    justify-content: center;
+    align-items: center;
+}
+
+.modal-card {
+    background-color: var(--bg-panel);
+    border-top-width: 2px;
+    border-bottom-width: 2px;
+    border-left-width: 2px;
+    border-right-width: 2px;
+    border-top-color: var(--border-gold);
+    border-bottom-color: var(--border-subtle);
+    border-left-color: var(--border-subtle);
+    border-right-color: var(--border-subtle);
+    border-top-left-radius: 4px;
+    border-top-right-radius: 4px;
+    border-bottom-left-radius: 4px;
+    border-bottom-right-radius: 4px;
+    padding-top: 28px;
+    padding-bottom: 28px;
+    padding-left: 36px;
+    padding-right: 36px;
+    min-width: 440px;
+    align-items: stretch;
+}
+
+.modal-title {
+    font-size: 32px;
+    -unity-font-style: bold;
+    color: var(--border-gold);
+    -unity-text-align: middle-center;
+    margin-bottom: 12px;
+}
+
+.modal-subtitle {
+    font-size: 15px;
+    color: var(--text-muted);
+    -unity-text-align: middle-center;
+    margin-bottom: 18px;
+}
+
+.slider-row {
+    margin-bottom: 12px;
+}
+
+.modal-actions {
+    flex-direction: row;
+    justify-content: center;
+    margin-top: 16px;
+}
+
+.modal-actions > Button {
+    margin-left: 6px;
+    margin-right: 6px;
+}
+
+.stats-box {
+    background-color: rgba(18, 22, 26, 0.72);
+    padding-top: 12px;
+    padding-bottom: 12px;
+    padding-left: 16px;
+    padding-right: 16px;
+    margin-bottom: 14px;
+    border-top-left-radius: 3px;
+    border-top-right-radius: 3px;
+    border-bottom-left-radius: 3px;
+    border-bottom-right-radius: 3px;
+}
+
+.stats-line {
+    font-size: 15px;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+}
+
+/* ================= 0.3s 场景切换渐隐层 ================= */
+.fade-overlay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgb(20, 23, 28);
+    opacity: 0;
+}

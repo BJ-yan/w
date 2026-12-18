@@ -1,0 +1,133 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="TacticalHud.uss" />
+    <ui:VisualElement name="ScreenRoot" class="screen-root" picking-mode="Ignore">
+
+        <!-- 框选矩形 -->
+        <ui:VisualElement name="SelectionBox" class="selection-box hidden" picking-mode="Ignore" />
+
+        <!-- 战局主 HUD -->
+        <ui:VisualElement name="HudRoot" class="hud-root hidden" picking-mode="Ignore">
+            <!-- 顶部：胜利点数、三处战略据点与实时战况 -->
+            <ui:VisualElement class="top-bar-wrapper" picking-mode="Ignore">
+                <ui:VisualElement class="top-bar">
+                    <ui:VisualElement class="ticket-block">
+                        <ui:VisualElement class="ticket-header">
+                            <ui:Label text="国军防线点数" class="ticket-label" />
+                            <ui:Label name="RocTicketValue" text="300" class="ticket-value-roc" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="bar-track">
+                            <ui:VisualElement name="RocTicketBar" class="bar-fill-roc" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="sector-center">
+                        <ui:Label name="Sector0Pill" text="西城门街垒" class="sector-pill" />
+                        <ui:Label name="Sector1Pill" text="清真寺广场" class="sector-pill" />
+                        <ui:Label name="Sector2Pill" text="东门石桥口" class="sector-pill" />
+                        <ui:Label name="MatchTimerLabel" text="00:00" class="match-timer" />
+                        <ui:Button name="PauseButton" text="暂停" class="secondary-btn pause-mini-btn" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="ticket-block">
+                        <ui:VisualElement class="ticket-header">
+                            <ui:Label name="IjaTicketValue" text="300" class="ticket-value-ija" />
+                            <ui:Label text="日军进攻点数" class="ticket-label" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="bar-track">
+                            <ui:VisualElement name="IjaTicketBar" class="bar-fill-ija" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:Label name="CombatFeedLabel" text="1938年春 · 守住台儿庄运河三处要塞，击溃日军濑谷支队" class="combat-feed" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+            <!-- 底部：参战编制卡片 / 选中单位战术指令 / 战斗群增援呼叫 -->
+            <ui:VisualElement class="bottom-dock" picking-mode="Ignore">
+                <ui:VisualElement class="dock-panel roster-panel">
+                    <ui:Label text="参战部队编组 [1-5 快捷选中]" class="panel-heading" />
+                    <ui:VisualElement name="SquadRosterList" class="roster-list" />
+                </ui:VisualElement>
+
+                <ui:VisualElement class="dock-panel selection-panel">
+                    <ui:Label name="SelectedUnitName" text="未选中部队" class="selected-title" />
+                    <ui:Label name="SelectedUnitWeapon" text="左键点选或框选国军部队，右键下达移动或攻击指令" class="selected-weapon" />
+                    <ui:VisualElement class="selected-status-row">
+                        <ui:Label name="BadgeCover" text="掩体：无" class="status-badge" />
+                        <ui:Label name="BadgeSuppression" text="士气：正常" class="status-badge" />
+                        <ui:Label name="BadgeAmmo" text="弹药：--" class="status-badge" />
+                        <ui:Label name="BadgeSupply" text="补给：前线" class="status-badge" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="order-row">
+                        <ui:Button name="BtnAttackMove" text="进攻移动 [A]" class="secondary-btn order-btn" />
+                        <ui:Button name="BtnAtGrenade" text="集束手榴弹 [G]" class="secondary-btn order-btn" />
+                        <ui:Button name="BtnReverseMove" text="倒车机动 [U]" class="secondary-btn order-btn" />
+                        <ui:Button name="BtnHold" text="原地待命 [X]" class="secondary-btn order-btn" />
+                        <ui:Button name="BtnRetreat" text="撤退补给 [R]" class="secondary-btn order-btn" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="dock-panel reinforce-panel">
+                    <ui:VisualElement class="cp-row">
+                        <ui:Label text="战斗群增援呼叫" class="panel-heading" />
+                        <ui:Label name="CommandPointsLabel" text="征召点 180" class="cp-value" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="CallInGrid" class="callin-grid">
+                        <ui:Button name="CallInRifle" text="德械步兵班 (65)" class="secondary-btn callin-btn" />
+                        <ui:Button name="CallInMg" text="民24重机枪 (85)" class="secondary-btn callin-btn" />
+                        <ui:Button name="CallInAt" text="37战防炮组 (105)" class="secondary-btn callin-btn" />
+                        <ui:Button name="CallInMortar" text="82迫击炮组 (110)" class="secondary-btn callin-btn" />
+                        <ui:Button name="CallInAssault" text="敢死突击班 (90)" class="secondary-btn callin-btn" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- 标题界面（背景为实时环绕的台儿庄战场） -->
+        <ui:VisualElement name="TitleOverlay" class="title-overlay">
+            <ui:VisualElement class="title-card">
+                <ui:Label text="1938 · 徐州会战 · 运河街垒战" class="title-eyebrow" />
+                <ui:Label text="台儿庄 1938" class="title-main" />
+                <ui:Label text="中国国民革命军守备连 vs 侵华日军濑谷支队" class="title-sub" />
+                <ui:Button name="StartBattleButton" text="进入战场  [ENTER]" class="primary-btn" />
+                <ui:Label text="WASD 移镜 · 滚轮缩放 · Q/E 旋转 · 左键框选 · 右键移动/集火 · G 投掷集束手榴弹反坦 · R 撤回运河补给站" class="title-hints" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- 暂停与音频设置弹窗 -->
+        <ui:VisualElement name="PauseOverlay" class="modal-overlay hidden">
+            <ui:VisualElement class="modal-card">
+                <ui:Label text="战局暂停" class="modal-title" />
+                <ui:Label text="调整战场音量或重新部署" class="modal-subtitle" />
+                <ui:Slider name="MusicVolSlider" label="战地氛围音量" low-value="0" high-value="1" value="0.65" class="slider-row" />
+                <ui:Slider name="SfxVolSlider" label="枪炮音效音量" low-value="0" high-value="1" value="0.80" class="slider-row" />
+                <ui:VisualElement class="modal-actions">
+                    <ui:Button name="ResumeButton" text="继续战斗" class="primary-btn" />
+                    <ui:Button name="PauseRestartButton" text="重新开始" class="secondary-btn" />
+                    <ui:Button name="PauseTitleButton" text="返回标题" class="secondary-btn" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- 胜负结算弹窗 -->
+        <ui:VisualElement name="EndOverlay" class="modal-overlay hidden">
+            <ui:VisualElement class="modal-card">
+                <ui:Label name="EndTitleLabel" text="台儿庄大捷" class="modal-title" />
+                <ui:Label name="EndSubtitleLabel" text="运河防线稳如磐石，日军濑谷支队溃退！" class="modal-subtitle" />
+                <ui:VisualElement class="stats-box">
+                    <ui:Label name="EndDurationLabel" text="战斗用时：00:00" class="stats-line" />
+                    <ui:Label name="EndKillsLabel" text="击溃日军单位：0" class="stats-line" />
+                    <ui:Label name="EndLossesLabel" text="国军阵亡编制：0" class="stats-line" />
+                    <ui:Label name="EndTicketsLabel" text="剩余点数对比：300 : 0" class="stats-line" />
+                </ui:VisualElement>
+                <ui:VisualElement class="modal-actions">
+                    <ui:Button name="EndRestartButton" text="再战一局" class="primary-btn" />
+                    <ui:Button name="EndTitleButton" text="返回标题" class="secondary-btn" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- 状态切换平滑渐隐遮罩 -->
+        <ui:VisualElement name="FadeOverlay" class="fade-overlay" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

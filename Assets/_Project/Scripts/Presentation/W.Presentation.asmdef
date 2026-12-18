@@ -1,0 +1,20 @@
+{
+    "name": "W.Presentation",
+    "rootNamespace": "W.Presentation",
+    "references": [
+        "W.Core",
+        "W.Simulation",
+        "Unity.AI.Navigation",
+        "Unity.Cinemachine",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,17 @@
+{
+    "name": "W.Platform",
+    "rootNamespace": "W.Platform",
+    "references": [
+        "W.Core",
+        "Unity.Localization"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,12 +1,13 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using W.Core;
 
 namespace W.Presentation
 {
     /// <summary>
-    /// 战场视觉反馈层：曳光弹轨迹、炮击/集束手榴弹爆炸粒子、跳弹火花与战术右键地面指令环。
-    /// 所有颜色严格取自 BattlefieldPalette，杜绝默认白球或杂色粒子。
+    /// 写实战场视觉反馈层（参考《英雄连3》特效层次）：
+    /// 曳光弹轨迹、枪口焰、多层体积硝烟云、炽热核心闪光、抛飞碎砖泥块、跳弹火花、持久 URP 弹坑贴花与地面指令环。
     /// </summary>
     public class BattleVfxManager : MonoBehaviour
     {
@@ -26,24 +27,53 @@ namespace W.Presentation
             public float EndScale;
         }
 
+        [SerializeField] private BattlefieldVisualLibrary _visualLibrary;
+
         private readonly List<TimedBeam> _beams = new List<TimedBeam>();
         private readonly List<TimedRing> _rings = new List<TimedRing>();
+        private readonly Queue<GameObject> _dynamicCraters = new Queue<GameObject>();
+        private const int MaxDynamicCraters = 24;
 
         private Material _tracerMat;
         private Material _mortarArcMat;
         private Material _orderMoveMat;
         private Material _orderAttackMat;
-        private Material _smokeMat;
+        private Material _debrisMat;
         private Material _sparkMat;
+        private Material _muzzleFlashMat;
+        private Material _smokeBillboardMat;
+        private Material _craterDecalMat;
+
+        public void ConfigureVisualLibrary(BattlefieldVisualLibrary library)
+        {
+            if (library != null)
+            {
+                _visualLibrary = library;
+                if (_visualLibrary.BattleSmokeMaterial != null)
+                {
+                    _smokeBillboardMat = _visualLibrary.BattleSmokeMaterial;
+                }
+                if (_visualLibrary.ShellCraterDecalMaterial != null)
+                {
+                    _craterDecalMat = _visualLibrary.ShellCraterDecalMaterial;
+                }
+            }
+        }
 
         private void Awake()
         {
-            _tracerMat = BattlefieldMaterials.GetSolidUnlit("VfxTracer", BattlefieldPalette.TracerAccent);
-            _mortarArcMat = BattlefieldMaterials.GetSolidUnlit("VfxMortar", BattlefieldPalette.SelectionGold);
+            _tracerMat = BattlefieldMaterials.GetSolidUnlit("VfxTracer", new Color(1.0f, 0.78f, 0.32f, 1f));
+            _mortarArcMat = BattlefieldMaterials.GetSolidUnlit("VfxMortar", new Color(1.0f, 0.56f, 0.16f, 1f));
             _orderMoveMat = BattlefieldMaterials.GetSolidUnlit("VfxOrderMove", BattlefieldPalette.CoverHeavyGreen);
             _orderAttackMat = BattlefieldMaterials.GetSolidUnlit("VfxOrderAttack", BattlefieldPalette.PinnedDangerRed);
-            _smokeMat = BattlefieldMaterials.GetSolidUnlit("VfxSmoke", BattlefieldPalette.TrenchEarth);
-            _sparkMat = BattlefieldMaterials.GetSolidUnlit("VfxSpark", BattlefieldPalette.SelectionGold);
+            _debrisMat = BattlefieldMaterials.GetSolidLit("VfxDebris", new Color(0.24f, 0.21f, 0.18f, 1f), 0.1f, 0f);
+            _sparkMat = BattlefieldMaterials.GetSolidUnlit("VfxSpark", new Color(1.0f, 0.88f, 0.48f, 1f));
+            _muzzleFlashMat = BattlefieldMaterials.GetSolidUnlit("VfxMuzzleFlash", new Color(1.0f, 0.72f, 0.26f, 1f));
+
+            if (_visualLibrary != null)
+            {
+                ConfigureVisualLibrary(_visualLibrary);
+            }
         }
 
         public void SpawnTracer(Vector3 from, Vector3 to, bool isHeavyShell)
@@ -52,61 +82,197 @@ namespace W.Presentation
             float dist = diff.magnitude;
             if (dist < 0.2f) return;
 
+            // 1. 枪口/炮口瞬时火光与小股硝烟
+            SpawnMuzzleFlash(from, diff.normalized, isHeavyShell);
+
+            // 2. 高速曳光弹道
             var beam = GameObject.CreatePrimitive(PrimitiveType.Cube);
             beam.name = "TracerBeam";
             Destroy(beam.GetComponent<Collider>());
             beam.transform.SetParent(transform, false);
             beam.transform.position = (from + to) * 0.5f;
             beam.transform.rotation = Quaternion.LookRotation(diff.normalized, Vector3.up);
-            float thickness = isHeavyShell ? 0.16f : 0.075f;
+            float thickness = isHeavyShell ? 0.14f : 0.055f;
             beam.transform.localScale = new Vector3(thickness, thickness, dist);
-            beam.GetComponent<MeshRenderer>().sharedMaterial = isHeavyShell ? _mortarArcMat : _tracerMat;
+            var mr = beam.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = isHeavyShell ? _mortarArcMat : _tracerMat;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = false;
 
             _beams.Add(new TimedBeam
             {
                 Transform = beam.transform,
-                Remaining = isHeavyShell ? 0.24f : 0.12f,
-                Duration = isHeavyShell ? 0.24f : 0.12f
+                Remaining = isHeavyShell ? 0.20f : 0.095f,
+                Duration = isHeavyShell ? 0.20f : 0.095f
             });
+        }
+
+        private void SpawnMuzzleFlash(Vector3 pos, Vector3 dir, bool isHeavy)
+        {
+            var flash = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            flash.name = "MuzzleFlash";
+            Destroy(flash.GetComponent<Collider>());
+            flash.transform.SetParent(transform, false);
+            flash.transform.position = pos + dir * (isHeavy ? 0.25f : 0.12f);
+            float size = isHeavy ? 0.52f : 0.20f;
+            flash.transform.localScale = new Vector3(size, size, size * 1.6f);
+            flash.transform.rotation = Quaternion.LookRotation(dir, Vector3.up);
+            var mr = flash.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = _muzzleFlashMat;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+
+            _beams.Add(new TimedBeam
+            {
+                Transform = flash.transform,
+                Remaining = isHeavy ? 0.10f : 0.055f,
+                Duration = isHeavy ? 0.10f : 0.055f
+            });
+
+            // 重炮开火附带炮口白烟团
+            if (isHeavy && _smokeBillboardMat != null)
+            {
+                SpawnSmokePlume(pos + dir * 0.4f, 1.4f, 6, new Color(0.75f, 0.72f, 0.66f, 0.65f), 1.4f);
+            }
         }
 
         public void SpawnExplosion(Vector3 pos, float radius)
         {
-            // 冲击波环
+            // 1. 瞬时冲击波地面警示环
             SpawnOrderRing(pos, true, Mathf.Max(1.8f, radius));
 
-            // 炮火橙光与战壕泥烟粒子（全套色板着色，绝不使用默认白色粒子）
-            var go = new GameObject("ExplosionBurst");
+            // 2. 落地持久化 URP 弹坑贴花（战火真正改造台儿庄街道）
+            SpawnBattleCraterDecal(pos, Mathf.Clamp(radius * 0.95f, 2.2f, 5.2f));
+
+            // 3. 写实多层体积硝烟云（火光核心 + 翻滚黑灰烟柱）
+            if (_smokeBillboardMat != null)
+            {
+                // 炽热橙黄火球核心（短寿命高爆发）
+                SpawnSmokePlume(
+                    pos + Vector3.up * 0.45f,
+                    Mathf.Max(1.6f, radius * 0.72f),
+                    8,
+                    new Color(1.0f, 0.52f, 0.16f, 0.92f),
+                    0.55f);
+
+                // 厚重翻滚的灰黑战壕烟柱（长寿命上升扩散）
+                SpawnSmokePlume(
+                    pos + Vector3.up * 0.55f,
+                    Mathf.Max(2.4f, radius * 1.15f),
+                    14,
+                    new Color(0.28f, 0.26f, 0.24f, 0.82f),
+                    2.6f);
+            }
+
+            // 4. 抛飞的碎砖与泥块弹片
+            var go = new GameObject("ExplosionDebris");
             go.transform.SetParent(transform, false);
-            go.transform.position = pos + Vector3.up * 0.35f;
+            go.transform.position = pos + Vector3.up * 0.30f;
 
             var ps = go.AddComponent<ParticleSystem>();
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = ps.main;
             main.playOnAwake = false;
-            main.duration = 0.6f;
+            main.duration = 0.75f;
             main.loop = false;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.75f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(3.5f, 8.5f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.45f, 1.15f);
-            main.startColor = new ParticleSystem.MinMaxGradient(BattlefieldPalette.TracerAccent, BattlefieldPalette.TrenchEarth);
-            main.gravityModifier = 0.85f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.45f, 0.95f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(4.5f, 11.5f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.12f, 0.30f);
+            main.startRotation3D = true;
+            main.startColor = new ParticleSystem.MinMaxGradient(
+                new Color(0.32f, 0.28f, 0.24f, 1f),
+                new Color(0.18f, 0.16f, 0.14f, 1f));
+            main.gravityModifier = 1.65f;
             main.stopAction = ParticleSystemStopAction.Destroy;
 
             var emission = ps.emission;
             emission.enabled = true;
             emission.rateOverTime = 0f;
-            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)Mathf.Clamp((int)(radius * 7), 16, 40)) });
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)Mathf.Clamp((int)(radius * 6), 14, 34)) });
 
             var shape = ps.shape;
-            shape.shapeType = ParticleSystemShapeType.Hemisphere;
-            shape.radius = Mathf.Max(0.4f, radius * 0.28f);
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 36f;
+            shape.radius = Mathf.Max(0.3f, radius * 0.22f);
 
             var psr = go.GetComponent<ParticleSystemRenderer>();
-            psr.sharedMaterial = _smokeMat;
+            psr.sharedMaterial = _debrisMat;
             psr.renderMode = ParticleSystemRenderMode.Mesh;
             psr.mesh = GetCachedCubeMesh();
             ps.Play();
+        }
+
+        private void SpawnSmokePlume(Vector3 pos, float maxSize, int count, Color tint, float lifetime)
+        {
+            var go = new GameObject("SmokePlume");
+            go.transform.SetParent(transform, false);
+            go.transform.position = pos;
+
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.duration = lifetime;
+            main.loop = false;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(lifetime * 0.75f, lifetime * 1.15f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(1.4f, 4.2f);
+            main.startSize = new ParticleSystem.MinMaxCurve(maxSize * 0.45f, maxSize * 0.85f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.startColor = tint;
+            main.gravityModifier = -0.14f; // 烟柱轻缓上升
+            main.stopAction = ParticleSystemStopAction.Destroy;
+
+            var emission = ps.emission;
+            emission.enabled = true;
+            emission.rateOverTime = 0f;
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)count) });
+
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Hemisphere;
+            shape.radius = Mathf.Max(0.25f, maxSize * 0.25f);
+
+            var sizeOverLife = ps.sizeOverLifetime;
+            sizeOverLife.enabled = true;
+            sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(
+                new Keyframe(0f, 0.55f),
+                new Keyframe(0.3f, 1.15f),
+                new Keyframe(1f, 1.85f)));
+
+            var colOverLife = ps.colorOverLifetime;
+            colOverLife.enabled = true;
+            var grad = new Gradient();
+            grad.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(0.55f, 0.52f, 0.50f), 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.95f, 0.12f), new GradientAlphaKey(0.55f, 0.65f), new GradientAlphaKey(0f, 1f) });
+            colOverLife.color = grad;
+
+            var psr = go.GetComponent<ParticleSystemRenderer>();
+            psr.sharedMaterial = _smokeBillboardMat;
+            psr.renderMode = ParticleSystemRenderMode.Billboard;
+            ps.Play();
+        }
+
+        private void SpawnBattleCraterDecal(Vector3 pos, float diameter)
+        {
+            if (_craterDecalMat == null) return;
+
+            var decalGo = new GameObject("DynamicShellCraterDecal");
+            decalGo.transform.SetParent(transform, false);
+            decalGo.transform.position = new Vector3(pos.x, 0.5f, pos.z);
+            decalGo.transform.rotation = Quaternion.Euler(90f, Random.Range(0f, 360f), 0f);
+
+            var projector = decalGo.AddComponent<DecalProjector>();
+            projector.material = _craterDecalMat;
+            projector.size = new Vector3(diameter, diameter, 2.2f);
+            projector.fadeFactor = 0.92f;
+            projector.drawDistance = 160f;
+
+            _dynamicCraters.Enqueue(decalGo);
+            while (_dynamicCraters.Count > MaxDynamicCraters)
+            {
+                var oldest = _dynamicCraters.Dequeue();
+                if (oldest != null) Destroy(oldest);
+            }
         }
 
         public void SpawnRicochetSparks(Vector3 pos)
@@ -122,15 +288,15 @@ namespace W.Presentation
             main.duration = 0.25f;
             main.loop = false;
             main.startLifetime = 0.28f;
-            main.startSpeed = new ParticleSystem.MinMaxCurve(4f, 9f);
-            main.startSize = 0.16f;
-            main.startColor = BattlefieldPalette.SelectionGold;
-            main.gravityModifier = 1.2f;
+            main.startSpeed = new ParticleSystem.MinMaxCurve(5f, 11f);
+            main.startSize = 0.14f;
+            main.startColor = new Color(1f, 0.88f, 0.45f, 1f);
+            main.gravityModifier = 1.4f;
             main.stopAction = ParticleSystemStopAction.Destroy;
 
             var emission = ps.emission;
             emission.rateOverTime = 0f;
-            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 10) });
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 14) });
 
             var psr = go.GetComponent<ParticleSystemRenderer>();
             psr.sharedMaterial = _sparkMat;

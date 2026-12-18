@@ -6,8 +6,8 @@ using W.Simulation;
 namespace W.Presentation
 {
     /// <summary>
-    /// 可破坏方向性掩体视图（砖石残垣 / 沙袋街垒）：
-    /// 绑定 SimCoverSegment 与 NavMeshObstacle；炮火击毁后坍塌为碎石并取消寻路阻挡。
+    /// 可破坏方向性掩体视图（写实沙袋堆 / 弹孔青砖残垣 / 军用弹药箱堆）：
+    /// 绑定 SimCoverSegment 与 NavMeshObstacle；炮火击毁后坍塌为碎石瓦砾并实时取消寻路阻挡。
     /// </summary>
     public class CoverWallView : MonoBehaviour
     {
@@ -16,6 +16,7 @@ namespace W.Presentation
         public Vector2 HalfExtents = new Vector2(3.2f, 0.7f);
         public Vector2 ForwardNormal = new Vector2(0f, 1f);
         public float MaxIntegrity = 180f;
+        public Material DestroyedRubbleMaterial;
 
         public SimCoverSegment SimCover { get; private set; }
 
@@ -40,16 +41,18 @@ namespace W.Presentation
                 _obstacle.enabled = false;
             }
 
-            // 掩体被炮火炸毁：压低为残破碎石堆并切换为焦土瓦砾材质
+            // 掩体被炮火炸毁：将所有子模型压平坍塌为低矮瓦砾堆，并切换焦土碎砖材质
             var s = transform.localScale;
-            transform.localScale = new Vector3(s.x, 0.22f, s.z);
-            var p = transform.position;
-            transform.position = new Vector3(p.x, 0.11f, p.z);
+            transform.localScale = new Vector3(s.x, Mathf.Max(0.16f, s.y * 0.22f), s.z);
 
-            var mr = GetComponent<MeshRenderer>();
-            if (mr != null)
+            Material rubbleMat = DestroyedRubbleMaterial != null
+                ? DestroyedRubbleMaterial
+                : BattlefieldMaterials.GetSolidLit("DestroyedRubble", BattlefieldPalette.BrickRubble, 0.12f);
+
+            var renderers = GetComponentsInChildren<MeshRenderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
             {
-                mr.sharedMaterial = BattlefieldMaterials.GetSolidLit("DestroyedRubble", BattlefieldPalette.BrickRubble, 0.12f);
+                renderers[i].sharedMaterial = rubbleMat;
             }
         }
     }

@@ -9,10 +9,15 @@ namespace W.Presentation
 {
     /// <summary>
     /// 单个 SimUnit 的 3D 表现与 NavMesh 寻路控制器：
-    /// 驱动复合剪影成员的呼吸/行军/压制伏地姿态、炮塔朝向、选中光环、血条/压制条/掩体盾标，并同步真实坐标回模拟层。
+    /// 驱动 52 骨骼写实步兵 Animator（行军/瞄准/射击/压制伏地）、真实坦克炮塔后坐力、选中光环、
+    /// 头顶血条/压制条/掩体盾标，并同步真实坐标回模拟层。
     /// </summary>
     public class UnitView : MonoBehaviour
     {
+        private static readonly int SpeedHash = Animator.StringToHash("Speed");
+        private static readonly int ShootHash = Animator.StringToHash("Shoot");
+        private static readonly int PinnedHash = Animator.StringToHash("Pinned");
+
         public int UnitId { get; private set; }
         public SimUnit SimUnit { get; private set; }
         public Transform MuzzlePoint { get; private set; }
@@ -20,8 +25,11 @@ namespace W.Presentation
 
         private NavMeshAgent _agent;
         private Transform _aimPivot;
+        private Vector3 _aimPivotBaseLocalPos;
         private List<Transform> _members;
+        private List<Animator> _animators;
         private float[] _memberBaseY;
+        private Quaternion[] _memberBaseRot;
         private float _animSeed;
 
         private GameObject _selectionRing;
@@ -34,33 +42,47 @@ namespace W.Presentation
         private float _hitFlashTimer;
         private float _lastKnownHp;
 
-        public void Initialize(SimUnit simUnit)
+        public void Initialize(SimUnit simUnit, BattlefieldVisualLibrary visualLibrary = null)
         {
             SimUnit = simUnit;
             UnitId = simUnit.Id;
             _animSeed = (simUnit.Id * 1.73f) % 6.28f;
             _lastKnownHp = simUnit.Health;
 
-            // 1. 构建复合剪影模型（严禁裸胶囊）
-            _members = BattlefieldUnitBuilder.BuildUnitModel(transform, simUnit.Archetype, out _aimPivot, out var muzzle);
+            // 1. 构建写实 3D 单位模型并采集人形 Animator
+            _members = BattlefieldUnitBuilder.BuildUnitModel(
+                transform,
+                simUnit.Archetype,
+                visualLibrary,
+                out _aimPivot,
+                out var muzzle,
+                out _animators);
+
             MuzzlePoint = muzzle != null ? muzzle : transform;
+            if (_aimPivot != null)
+            {
+                _aimPivotBaseLocalPos = _aimPivot.localPosition;
+            }
+
             _memberBaseY = new float[_members.Count];
+            _memberBaseRot = new Quaternion[_members.Count];
             for (int i = 0; i < _members.Count; i++)
             {
                 _memberBaseY[i] = _members[i].localPosition.y;
+                _memberBaseRot[i] = _members[i].localRotation;
             }
 
             // 2. 精确盒体选区 Collider（供鼠标点选与框选命中）
             var box = gameObject.AddComponent<BoxCollider>();
             if (simUnit.Archetype.IsArmored)
             {
-                box.center = new Vector3(0f, 1.0f, 0f);
-                box.size = new Vector3(2.4f, 2.0f, 3.9f);
+                box.center = new Vector3(0f, 1.05f, 0f);
+                box.size = new Vector3(2.4f, 2.1f, 4.1f);
             }
             else
             {
-                box.center = new Vector3(0f, 0.9f, -0.15f);
-                box.size = new Vector3(2.5f, 1.8f, 2.3f);
+                box.center = new Vector3(0f, 0.95f, -0.15f);
+                box.size = new Vector3(2.6f, 1.9f, 2.5f);
             }
 
             // 3. 配置 NavMeshAgent（不与 NavMeshObstacle 并存）
@@ -105,7 +127,18 @@ namespace W.Presentation
 
         public void NotifyShotFired()
         {
-            _recoilTimer = 0.14f;
+            _recoilTimer = 0.15f;
+            if (_animators != null)
+            {
+                for (int i = 0; i < _animators.Count; i++)
+                {
+                    var a = _animators[i];
+                    if (a != null && a.isActiveAndEnabled && a.runtimeAnimatorController != null)
+                    {
+                        a.SetTrigger(ShootHash);
+                    }
+                }
+            }
         }
 
         public void SyncWithSimulation(float dt, Camera mainCam)
@@ -197,7 +230,6 @@ namespace W.Presentation
             }
             else if (_agent.velocity.sqrMagnitude < 0.08f)
             {
-                // 静止架设/交火时转向模拟层目标方向
                 Vector3 desiredFwd = new Vector3(SimUnit.Forward.x, 0f, SimUnit.Forward.y);
                 if (desiredFwd.sqrMagnitude > 0.01f)
                 {
@@ -223,16 +255,17 @@ namespace W.Presentation
 
             if (SimUnit.Archetype.IsArmored)
             {
-                // 坦克开火后坐力与行驶车身微倾
-                if (_aimPivot != null)
+                if (_aimPivot != null && _aimPivot != transform)
                 {
-                    float recoilZ = _recoilTimer > 0f ? -0.18f * (_recoilTimer / 0.14f) : 0f;
-                    _aimPivot.localPosition = new Vector3(-0.08f, 1.48f, 0.22f + recoilZ);
+                    float recoilZ = _recoilTimer > 0f ? -0.14f * (_recoilTimer / 0.15f) : 0f;
+                    _aimPivot.localPosition = _aimPivotBaseLocalPos + new Vector3(0f, 0f, recoilZ);
                 }
                 return;
             }
 
+            bool hasRiggedAnimators = _animators != null && _animators.Count > 0;
             int alive = SimUnit.AliveMembers;
+
             for (int i = 0; i < _members.Count; i++)
             {
                 var m = _members[i];
@@ -245,41 +278,56 @@ namespace W.Presentation
                 }
                 if (!show) continue;
 
-                float phase = Time.time * (moving ? 9.5f : 2.2f) + _animSeed + i * 1.1f;
-                float bob = moving ? Mathf.Abs(Mathf.Sin(phase)) * 0.10f : Mathf.Sin(phase) * 0.025f;
+                if (hasRiggedAnimators && i < _animators.Count && _animators[i] != null && _animators[i].runtimeAnimatorController != null)
+                {
+                    var anim = _animators[i];
+                    anim.SetFloat(SpeedHash, speed);
+                    anim.SetBool(PinnedHash, suppState == SuppressionState.Pinned);
 
-                // 压制/钉死时步兵压低身姿伏地，直观传达英雄连压制反馈
-                float crouchOffset = suppState == SuppressionState.Pinned ? -0.32f : (suppState == SuppressionState.Suppressed ? -0.16f : 0f);
-                float crouchPitch = suppState == SuppressionState.Pinned ? 38f : (suppState == SuppressionState.Suppressed ? 16f : (moving ? 8f : 0f));
+                    // 被机枪压制/钉死时士兵俯身贴地，直观反馈 CoH3 压制机制
+                    float crouchOffset = suppState == SuppressionState.Pinned ? -0.34f : (suppState == SuppressionState.Suppressed ? -0.14f : 0f);
+                    float crouchPitch = suppState == SuppressionState.Pinned ? 36f : (suppState == SuppressionState.Suppressed ? 14f : 0f);
+                    var p = m.localPosition;
+                    p.y = Mathf.Lerp(p.y, _memberBaseY[i] + crouchOffset, Mathf.Clamp01(dt * 8f));
+                    m.localPosition = p;
+                    m.localRotation = Quaternion.Slerp(
+                        m.localRotation,
+                        _memberBaseRot[i] * Quaternion.Euler(crouchPitch, 0f, 0f),
+                        Mathf.Clamp01(dt * 8f));
+                }
+                else
+                {
+                    float phase = Time.time * (moving ? 9.5f : 2.2f) + _animSeed + i * 1.1f;
+                    float bob = moving ? Mathf.Abs(Mathf.Sin(phase)) * 0.10f : Mathf.Sin(phase) * 0.025f;
+                    float crouchOffset = suppState == SuppressionState.Pinned ? -0.32f : (suppState == SuppressionState.Suppressed ? -0.16f : 0f);
+                    float crouchPitch = suppState == SuppressionState.Pinned ? 38f : (suppState == SuppressionState.Suppressed ? 16f : (moving ? 8f : 0f));
 
-                var p = m.localPosition;
-                p.y = _memberBaseY[i] + bob + crouchOffset;
-                m.localPosition = p;
-
-                float sway = moving ? Mathf.Sin(phase) * 5f : 0f;
-                m.localRotation = Quaternion.Euler(crouchPitch, 0f, sway);
+                    var p = m.localPosition;
+                    p.y = _memberBaseY[i] + bob + crouchOffset;
+                    m.localPosition = p;
+                    float sway = moving ? Mathf.Sin(phase) * 5f : 0f;
+                    m.localRotation = _memberBaseRot[i] * Quaternion.Euler(crouchPitch, 0f, sway);
+                }
             }
         }
 
         private void BuildSelectionRingAndOverheadHud()
         {
-            // 底部空心选中环（清晰高亮脚下，不遮挡地面细节）
             _selectionRing = new GameObject("SelectionRing");
             _selectionRing.transform.SetParent(transform, false);
-            float ringSize = SimUnit.Archetype.IsArmored ? 4.3f : 3.0f;
+            float ringSize = SimUnit.Archetype.IsArmored ? 4.4f : 3.1f;
             _selectionRing.transform.localPosition = new Vector3(0f, 0.06f, 0f);
             _selectionRing.transform.localScale = new Vector3(ringSize, 1f, ringSize);
             var ringMf = _selectionRing.AddComponent<MeshFilter>();
-            ringMf.sharedMesh = BattlefieldMaterials.GetHollowRingMesh(0.82f, 36);
+            ringMf.sharedMesh = BattlefieldMaterials.GetHollowRingMesh(0.84f, 40);
             var ringMr = _selectionRing.AddComponent<MeshRenderer>();
             ringMr.sharedMaterial = BattlefieldMaterials.GetSolidUnlit("SelectionRing", BattlefieldPalette.SelectionGold);
             ringMr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             ringMr.receiveShadows = false;
 
-            // 头顶世界空间战术信息条（深灰底板 + 血条 + 压制条 + 掩体盾色块 + 补给指示点）
             var anchor = new GameObject("OverheadStatus");
             anchor.transform.SetParent(transform, false);
-            anchor.transform.localPosition = new Vector3(0f, SimUnit.Archetype.IsArmored ? 3.2f : 2.65f, 0f);
+            anchor.transform.localPosition = new Vector3(0f, SimUnit.Archetype.IsArmored ? 3.25f : 2.75f, 0f);
             _statusAnchor = anchor.transform;
 
             CreateBarQuad("Bg", _statusAnchor, new Vector3(0f, 0f, 0.02f), new Vector3(2.15f, 0.36f, 1f),

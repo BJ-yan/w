@@ -16,6 +16,8 @@ namespace W.Presentation
     [DefaultExecutionOrder(-50)]
     public class BattlefieldController : MonoBehaviour
     {
+        [SerializeField] public BattlefieldVisualLibrary VisualLibrary;
+
         public BattleSimulation Simulation { get; private set; }
         public AiCommander EnemyAi { get; private set; }
         public BattlefieldAudio Audio { get; private set; }
@@ -63,6 +65,7 @@ namespace W.Presentation
                 var vfxGo = new GameObject("BattleVfxManager");
                 Vfx = vfxGo.AddComponent<BattleVfxManager>();
             }
+            Vfx.ConfigureVisualLibrary(VisualLibrary);
 
             var unitsGo = new GameObject("RuntimeUnits");
             _unitsRoot = unitsGo.transform;
@@ -176,7 +179,7 @@ namespace W.Presentation
             var go = new GameObject($"Unit_{simUnit.Id}_{simUnit.Archetype.Id}");
             go.transform.SetParent(_unitsRoot, false);
             var view = go.AddComponent<UnitView>();
-            view.Initialize(simUnit);
+            view.Initialize(simUnit, VisualLibrary);
             _unitViews[simUnit.Id] = view;
             return view;
         }
